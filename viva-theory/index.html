@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DLP viva: theory questions (Vision, Speech, Text)</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --fg: #1d1d1b; --fg-2: #55534e; --line: #e4e1d9;
+    --accent: #1f5f8b; --accent-bg: #e8f1f8; --beyond: #8a4b0f; --beyond-bg: #fbefe1;
+    --trap: #9b1c1c; --trap-bg: #fdecec; --drill: #3d6b35; --drill-bg: #eaf3e6;
+    --code-bg: #f3f1ec; --star: #b7791f; --r: 10px;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --surface: #1f1f1c; --fg: #ecebe6; --fg-2: #b3b0a8; --line: #34332f;
+      --accent: #7fb6df; --accent-bg: #1c2c38; --beyond: #f0b46e; --beyond-bg: #3a2a17;
+      --trap: #f19a9a; --trap-bg: #3b1d1d; --drill: #9fd08f; --drill-bg: #1f3119; --code-bg: #2a2925; --star: #e6b45a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 4.2rem; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--font); }
+  nav.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; padding: 0.55rem 1.2rem; }
+  nav.top .brand { font-weight: 700; margin-right: 0.5rem; }
+  nav.top a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+  nav.top a:hover { text-decoration: underline; }
+  nav.top .tools { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+  nav.top button, nav.top label.tg { font: inherit; font-size: 0.82rem; border: 1px solid var(--line); background: var(--bg);
+    color: var(--fg); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  nav.top .count { color: var(--fg-2); }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.2rem 1.2rem 4rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0.6rem 0 0.4rem; }
+  h2 { font-size: 1.4rem; margin: 2.6rem 0 0.4rem; padding-top: 0.6rem; border-top: 3px solid var(--fg); }
+  h3 { font-size: 1.08rem; margin: 1.8rem 0 0.5rem; color: var(--accent); }
+  p, li { max-width: 52rem; }
+  .lede { color: var(--fg-2); }
+  code, .mono { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); border-radius: 4px; padding: 0.05em 0.3em; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 0.8rem 1rem; margin: 0.8rem 0; }
+  .story { border-left: 4px solid var(--accent); background: var(--accent-bg); border-radius: 0 var(--r) var(--r) 0; padding: 0.7rem 1rem; margin: 0.8rem 0 1rem; }
+  .story b { display: block; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.2rem; }
+  details.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); margin: 0.45rem 0; }
+  details.q > summary { list-style: none; cursor: pointer; padding: 0.6rem 0.9rem 0.6rem 2.6rem; position: relative; font-weight: 600; }
+  details.q > summary::-webkit-details-marker { display: none; }
+  details.q > summary::before { content: "+"; position: absolute; left: 0.9rem; top: 0.52rem; width: 1.15rem; height: 1.15rem;
+    border: 1px solid var(--line); border-radius: 4px; text-align: center; line-height: 1.05rem; font-weight: 700; color: var(--fg-2); }
+  details.q[open] > summary::before { content: "−"; }
+  details.q .star { color: var(--star); margin-right: 0.25rem; }
+  details.q .ans { padding: 0 1rem 0.8rem 2.6rem; }
+  details.q .ans p { margin: 0.35rem 0; }
+  details.q .ans ul, details.q .ans ol { margin: 0.3rem 0; padding-left: 1.2rem; }
+  details.q.known { opacity: 0.55; }
+  details.q.known > summary { text-decoration: line-through; text-decoration-color: var(--fg-2); }
+  .src { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.5rem; align-items: center; }
+  span.inscope, span.beyond, span.trap, span.drill { font-size: 0.74rem; border-radius: 999px; padding: 0.08rem 0.55rem; font-weight: 600; }
+  span.inscope { background: var(--accent-bg); color: var(--accent); }
+  span.beyond { background: var(--beyond-bg); color: var(--beyond); }
+  span.trap { background: var(--trap-bg); color: var(--trap); }
+  span.drill { background: var(--drill-bg); color: var(--drill); }
+  .src label { margin-left: auto; font-size: 0.8rem; color: var(--fg-2); cursor: pointer; user-select: none; }
+  table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  .wrap { overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.88rem; }
+  .f { font-family: var(--mono); font-size: 0.88rem; background: var(--code-bg); border-radius: 6px; padding: 0.4rem 0.6rem; white-space: pre-wrap; margin: 0.35rem 0; }
+  body.hide-known details.q.known { display: none; }
+  footer { color: var(--fg-2); font-size: 0.85rem; margin-top: 3rem; }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Sections">
+  <span class="brand">Viva theory</span>
+  <a href="#how">How to use</a>
+  <a href="#vision">Vision</a>
+  <a href="#speech">Speech</a>
+  <a href="#text">Text</a>
+  <a href="#beyond">Beyond list</a>
+  <a href="#last">Last hour</a>
+  <span class="tools">
+    <span class="count" id="count"></span>
+    <button type="button" id="openAll">Open all</button>
+    <button type="button" id="closeAll">Close all</button>
+    <label class="tg"><input type="checkbox" id="hideKnown"> Hide known</label>
+  </span>
+</nav>
+<main>
+<h1>DLP viva: the theory questions, Vision → Speech → Text</h1>
+<p class="lede">The Text, Speech and Vision sections are 60 of your 100 marks. The two NPPE sections (40 marks) are covered by the NPPE pages; the live coding is in <code>practice/viva_live_coding.ipynb</code>. This page covers the questions an examiner asks
+<em>out loud</em>, using the rubric in <code>notes/misc/viva-guidelines.md</code>: weeks 1–10, with weeks 11–12 excluded.</p>
+
+<section id="how">
+<h2>How to use it (about 2 hours)</h2>
+<div class="box">
+<ol>
+  <li>Read the question. <strong>Say your answer out loud</strong> in 3–4 sentences, as you would on the call. Then open it and compare.</li>
+  <li>When you could say it without looking, tick <em>I can say this</em>. The tick is saved in this browser. Use <em>Hide known</em> on your second pass.</li>
+  <li>★ marks the questions the rubric names directly. Do every ★ first (about 70 minutes), then the rest.</li>
+  <li>Each section opens with a <strong>one-minute story</strong>. Use it when the examiner says "tell me about week 7".</li>
+</ol>
+<div class="legend">
+  <span><span class="inscope">lecture-3 p40</span> = in an examinable source (slide, notebook cell, assignment, NPPE, past paper)</span>
+  <span><span class="beyond">Beyond the course</span> = named in the viva rubric, but in none of the five sources</span>
+  <span><span class="trap">Common slip</span> = easy to get wrong in the quizzes</span>
+  <span><span class="drill">Drill C3</span> = practise it in the live-coding notebook</span>
+</div>
+</div>
+<div class="box">
+<strong>A spoken answer follows the same shape every time.</strong> Give <em>what it is</em> in one line, then <em>why it exists</em> (the problem it fixes),
+then <em>one number or one line of code from the course</em>, then a <em>limitation</em>. That last part separates 14/20 from 18/20.
+If you don't know, say what you <em>do</em> know that's nearby and how you would find out. A confident guess is worse than reasoning out loud.
+</div>
+</section>
+
+<!-- ============================== VISION ============================== -->
+<section id="vision">
+<h2>Vision: weeks 9–10 (20 marks)</h2>
+<div class="story"><b>One-minute story</b>
+Images are big and structured, so a fully connected network wastes parameters and ignores locality. CNNs fix that with local connectivity,
+weight sharing and pooling. Week 9 follows the ImageNet winners, each fixing the previous one's problem: AlexNet (ReLU, dropout, GPUs) →
+VGG (only 3×3 convs, deeper) → GoogLeNet (Inception modules with 1×1 bottlenecks, 5M parameters) → ResNet (residual connections, so 152
+layers still train). Week 10 adds <em>where</em> to <em>what</em>. Two-stage detectors propose regions and then classify them: R-CNN is slow,
+Fast R-CNN shares one feature map, and Faster R-CNN learns the proposals with an RPN. A one-stage detector (YOLO) predicts every box on a grid
+in one pass. All of them are scored with IoU-matched precision/recall, summarised as mAP.</div>
+
+<h3>V1 · CNN building blocks</h3>
+
+<details class="q"><summary><span class="star">★</span>Why use a CNN rather than an MLP on images?</summary><div class="ans">
+<p>A 224×224×3 image has 150,528 inputs, so a single fully connected layer of 1,000 units already needs about 150M weights. An MLP also ignores the
+fact that neighbouring pixels belong together, and if an object shifts a few pixels the MLP sees a completely new input.</p>
+<p>A CNN uses three ideas. <strong>Local connectivity</strong>: each neuron looks at a small patch. <strong>Parameter sharing</strong>: the same
+filter slides over the whole image, so a feature learned in one place is detected everywhere. <strong>Pooling</strong>: it shrinks the map and
+gives some tolerance to small shifts.</p>
+<div class="src"><span class="inscope">CV intro s42–47</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Show me, with numbers, what local connectivity and parameter sharing save.</summary><div class="ans">
+<p>Slide example: 7 inputs and 3 hidden units (one per input window).</p>
+<ul>
+  <li>Fully connected: 7 × 3 = <strong>21</strong> weights (m × n).</li>
+  <li>Locally connected, each hidden unit sees 3 inputs: 3 × 3 = <strong>9</strong> (k × n).</li>
+  <li>Local + shared (one 3-tap filter reused): <strong>3</strong> (k).</li>
+</ul>
+<p>Sharing makes the parameter count independent of image size; it depends only on kernel size and channels.</p>
+<div class="src"><span class="inscope">CV intro s44–45</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How do you compute a conv layer's output size and parameter count?</summary><div class="ans">
+<div class="f">out = ⌊(W − K + 2P) / S⌋ + 1          params = (K·K·C_in + 1) · C_out</div>
+<p>AlexNet conv1: 227×227×3 input, 96 filters of 11×11, stride 4, pad 0 → (227 − 11)/4 + 1 = <strong>55</strong>, so 55×55×96.
+Parameters: (11·11·3 + 1)·96 = <strong>34,944</strong>. "Same" padding at stride 1 is P = (K − 1)/2, so a 3×3 conv uses P = 1.</p>
+<p>Padding keeps the borders from shrinking away and lets edge pixels be seen. Stride > 1 downsamples.</p>
+<div class="src"><span class="inscope">CV intro s51–54</span><span class="inscope">Obj-rec s12</span><span class="trap">Common slip: pooling shortens length</span></div></div></details>
+
+<details class="q"><summary>What does pooling do, and why max pooling?</summary><div class="ans">
+<p>Pooling summarises each small window, for example 2×2 with stride 2, which halves height and width. It has <strong>no parameters</strong>, cuts
+computation for later layers, and gives some invariance to small translations. Max pooling keeps the strongest activation ("was the feature
+present here?") and is the most popular choice. Average pooling smooths. Global average pooling (GoogLeNet, ResNet) collapses each channel to
+one number, replacing huge FC layers.</p>
+<div class="src"><span class="inscope">CV intro s56</span><span class="inscope">Obj-rec s54–57</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Why ReLU instead of sigmoid?</summary><div class="ans">
+<p>Sigmoid <strong>saturates</strong>: for large |x| its gradient is about 0, and its maximum is only 0.25, so stacked layers kill the gradient.
+Its output is also not zero-centred.</p>
+<p>ReLU = max(0, x) does not saturate for positive inputs, is a cheap threshold, and in AlexNet made SGD converge about <strong>6× faster</strong>.
+Its weakness is "dead ReLUs": a unit stuck at negative inputs gets zero gradient forever. Leaky ReLU fixes that.</p>
+<div class="src"><span class="inscope">CV intro s58–59</span><span class="inscope">Obj-rec s13</span></div></div></details>
+
+<details class="q"><summary>What happens at the end of a classification CNN?</summary><div class="ans">
+<p>The last feature map M×N×D is <strong>flattened</strong> into an MND-long vector, passed through fully connected layers acting as the classifier,
+and <strong>softmax</strong> turns the K scores into class probabilities. Training uses cross-entropy. Modern nets use global average pooling instead
+of flattening, so the head is just D → K.</p>
+<div class="src"><span class="inscope">CV intro s61–62</span></div></div></details>
+
+<details class="q"><summary>What does a 1×1 convolution do?</summary><div class="ans">
+<p>At every pixel it takes a weighted mix of the C_in channels to make C_out channels. It has no spatial context: it is a small fully connected layer
+applied at each location. It is used to <strong>change depth cheaply</strong> (the bottleneck in Inception and ResNet-50+) and adds a
+non-linearity. 28×28×256 through 32 filters of 1×1 gives 28×28×32.</p>
+<div class="src"><span class="inscope">Obj-rec s24–25</span></div></div></details>
+
+<details class="q"><summary>Why can a single perceptron not learn XOR?</summary><div class="ans">
+<p>A perceptron draws one straight line (hyperplane), so it only separates <strong>linearly separable</strong> classes. AND and OR are separable;
+XOR is not. A hidden layer with a non-linearity bends the space so that XOR becomes separable. That is the reason for MLPs.</p>
+<div class="src"><span class="inscope">CV intro s38–40</span></div></div></details>
+
+<h3>V2 · Classification architectures</h3>
+
+<details class="q"><summary>What is LeNet-5?</summary><div class="ans">
+<p>LeCun's 1998 digit recogniser: conv → subsample (pool) → conv → subsample → fully connected. It uses 5×5 convs at stride 1 and 2×2 pooling.
+It is the template every later CNN follows.</p>
+<div class="src"><span class="inscope">Obj-rec s10</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What made AlexNet win in 2012?</summary><div class="ans">
+<ul>
+  <li>Input 227×227×3. CONV1: 96 filters of 11×11, stride 4 → 55×55×96. Then max pool 3×3 s2 → 27×27×96, norm. Five conv layers in all, then FC6 4096, FC7 4096, FC8 1000.</li>
+  <li>First big net to use <strong>ReLU</strong>. It also used local response norm layers, <strong>heavy data augmentation</strong>, <strong>dropout 0.5</strong>,
+      batch 128, SGD with momentum 0.9, lr 1e-2 divided by 10 when validation accuracy plateaued, and L2 weight decay 5e-4.</li>
+  <li>An ensemble of 7 CNNs took top-5 error from 18.2% to 15.4%.</li>
+</ul>
+<p>Weakness: its large 11×11 filters cost many parameters. Later nets cascade 3×3 or 5×5 filters instead.</p>
+<div class="src"><span class="inscope">Obj-rec s11–14</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Why did VGG use only 3×3 convolutions?</summary><div class="ans">
+<p>A stack of three 3×3 convs (stride 1) has the same <strong>7×7 receptive field</strong> as one 7×7 conv, with three non-linearities instead of one and
+fewer parameters: 3·(3²C²) = 27C² against 49C² (C = 64: 110,592 against 200,704). VGG uses only 3×3 conv (stride 1, pad 1) and 2×2 max pool
+(stride 2), 16–19 layers deep.</p>
+<div class="src"><span class="inscope">Obj-rec s16–17</span></div></div></details>
+
+<details class="q"><summary>Where do VGG16's memory and parameters go?</summary><div class="ans">
+<p>About 24M activations × 4 bytes ≈ <strong>96 MB per image</strong> for the forward pass (about double with backward), and <strong>138M parameters</strong>.
+Most <em>memory</em> is in the early conv layers (large spatial maps). Most <em>parameters</em> are in the late FC layers: FC6 alone is 7·7·512·4096
+= 102,760,448 weights. That is why later nets replaced the FC layers with global average pooling.</p>
+<div class="src"><span class="inscope">Obj-rec s18</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Explain the Inception module and why it needs 1×1 bottlenecks.</summary><div class="ans">
+<p>Idea: don't choose the filter size, use them all. Run 1×1, 3×3 and 5×5 convs and a 3×3 max pool <strong>in parallel</strong> and concatenate them along
+depth. GoogLeNet stacks these "network within a network" modules.</p>
+<p>Naive version on a 28×28×256 input (branches 128 / 192 / 96 / pool): the output is 28×28×<strong>672</strong> and costs <strong>854M</strong>
+multiply-adds. The pool branch keeps all 256 channels, so depth can only grow.</p>
+<p>Fix: put 1×1 convs that reduce to 64 channels <em>before</em> the 3×3 and 5×5 and <em>after</em> the pool. The output becomes 28×28×480. The slide
+says "358M ops", but its own six terms add up to 784 × 346,112 = <strong>271M</strong>. That is a slide slip; quote the method, and either number
+with that caveat.</p>
+<p>Result: 22 layers, <strong>5M parameters</strong> (12× fewer than AlexNet), no FC layers, ILSVRC'14 winner with 6.7% top-5 error.</p>
+<div class="src"><span class="inscope">Obj-rec s21–39</span></div></div></details>
+
+<details class="q"><summary>What are GoogLeNet's auxiliary classifiers for?</summary><div class="ans">
+<p>Two small classifier heads (avg pool → conv → FC → softmax) hang off middle Inception modules. Their losses are added (down-weighted) during
+training to <strong>inject gradient into the lower layers</strong> of a 22-layer net. They are dropped at test time.</p>
+<div class="src"><span class="inscope">Obj-rec s40–47</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What problem do residual connections solve?</summary><div class="ans">
+<p>The <strong>degradation problem</strong>. A plain 56-layer net has higher <em>training</em> and test error than a 20-layer one. Training error is higher
+too, so this is not overfitting: deeper plain nets are harder to <strong>optimise</strong>. A deeper net could in principle copy the shallow one and set
+the extra layers to identity, but plain layers struggle to learn the identity.</p>
+<p>A residual block learns F(x) = H(x) − x and outputs <strong>F(x) + x</strong>. If identity is best, the block only has to push F to zero. The skip
+path also gives the gradient a direct route back to early layers.</p>
+<div class="src"><span class="inscope">Obj-rec s50–53</span></div></div></details>
+
+<details class="q"><summary>Describe the ResNet architecture and its training recipe.</summary><div class="ans">
+<ul>
+  <li>Stacks of residual blocks, each two 3×3 convs. Periodically the filters double and the map is downsampled with stride 2. A conv layer at the start,
+      <strong>global average pooling</strong> and a single FC-1000 at the end. Depths 34, 50, 101 and 152.</li>
+  <li>ResNet-50 and up use the <strong>bottleneck</strong> block: 1×1 (reduce to 64) → 3×3 → 1×1 (back to 256), cheaper than two 3×3 at full width.</li>
+  <li>Training: batch norm after every conv, Xavier/2 (He) initialisation, SGD with momentum 0.9, lr 0.1 divided by 10 on a validation plateau,
+      batch 256, weight decay 1e-5, <strong>no dropout</strong>.</li>
+  <li>Won ILSVRC'15 with 152 layers and 3.57% top-5 error.</li>
+</ul>
+<div class="src"><span class="inscope">Obj-rec s54–60</span></div></div></details>
+
+<details class="q"><summary>What if the skip connection's shapes don't match?</summary><div class="ans">
+<p>When a block halves the spatial size and doubles the channels, x can't be added directly. Use a <strong>projection shortcut</strong> (1×1 conv with
+stride 2) or pad the extra channels with zeros.</p>
+<div class="src"><span class="beyond">Beyond the course</span></div></div></details>
+
+<details class="q"><summary>What does batch norm do, and why switch to <code>model.eval()</code>?</summary><div class="ans">
+<p>For each channel it normalises activations with the mini-batch mean and variance, then applies a learned scale γ and shift β. This allows higher
+learning rates and makes deep nets easier to train. During training it keeps running averages; <code>model.eval()</code> uses those running stats
+instead of the batch's, and also turns dropout off. The week-10 Faster R-CNN backbone uses <code>FrozenBatchNorm2d</code>: the statistics are fixed,
+because detection batches (4 images) are too small to estimate them.</p>
+<div class="src"><span class="inscope">Obj-rec s59</span><span class="inscope">W10 RCNN nb cell 26</span><span class="beyond">Mechanics: beyond</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is DenseNet and how does it differ from ResNet?</summary><div class="ans">
+<p>Inside a <strong>dense block</strong>, every layer receives the <strong>concatenation</strong> of the feature maps of all earlier layers in the block and
+adds k new channels (the growth rate, e.g. 32). Between blocks, <strong>transition layers</strong> (1×1 conv + 2×2 average pool) shrink channels and
+size.</p>
+<p>ResNet <em>adds</em> the input; DenseNet <em>concatenates</em> it. This gives feature reuse, a strong gradient flow and fewer parameters for the same
+accuracy, at the cost of more activation memory.</p>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does a Vision Transformer (ViT) work, and where does self-attention come in?</summary><div class="ans">
+<ol>
+  <li>Cut a 224×224 image into 16×16 patches: 14 × 14 = <strong>196</strong> patches.</li>
+  <li>Flatten each patch (16·16·3 = 768 values) and project it linearly to D dimensions. For ViT-B, D = 768, so this layer has 590,592 parameters.</li>
+  <li>Prepend a learnable <strong>[CLS]</strong> token (197 tokens) and add learned <strong>position embeddings</strong>, because attention by itself ignores order.</li>
+  <li>Run a standard Transformer encoder: multi-head self-attention softmax(QKᵀ/√d)V plus an MLP, each with LayerNorm and a residual.</li>
+  <li>Classify from the final [CLS] vector.</li>
+</ol>
+<p>Self-attention lets every patch look at every other patch from layer 1, a <strong>global receptive field</strong>. The cost is O(N²) in the number of
+patches and a <strong>weak inductive bias</strong>: there is no built-in locality or translation equivariance. So ViT needs huge pre-training data
+(ImageNet-21k, JFT-300M) or heavy augmentation/distillation (DeiT). On small data a CNN usually wins.</p>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span><span class="drill">Drill C5</span></div></div></details>
+
+<details class="q"><summary>How would you use a pretrained ImageNet model for a new classification task?</summary><div class="ans">
+<p>Load the pretrained weights and replace the last FC layer with one of K outputs. Then freeze the backbone and train only the head (little data),
+or fine-tune everything with a small learning rate (more data). Pre-process exactly as in pre-training: resize to 256, centre-crop 224, scale to
+[0, 1], and normalise with the ImageNet mean/std. Week 9 has a Kaggle notebook "Image classification using pretrained models". The same idea
+appears in the week-10 notebook, which swaps only the detector's box predictor.</p>
+<div class="src"><span class="inscope">W10 RCNN nb cell 24</span><span class="beyond">Pre-processing numbers: beyond</span><span class="drill">Drills C1, C2</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Your classes are imbalanced (900 / 90 / 10). What do you do?</summary><div class="ans">
+<ul>
+  <li><strong>Weighted cross-entropy</strong>: w_c = N / (K · n_c) → 0.37, 3.70, 33.3, passed as <code>nn.CrossEntropyLoss(weight=w)</code>. Mistakes on rare classes now cost more.</li>
+  <li><strong>Resampling</strong>: oversample the rare class with <code>WeightedRandomSampler</code>, plus augmentation so the copies aren't identical.</li>
+  <li><strong>Focal loss</strong> (next question) when easy examples swamp the loss.</li>
+  <li><strong>Measure it properly</strong>: accuracy hides this (always predicting the big class scores 90%). Report per-class recall and <strong>macro-F1</strong>, the NPPE-1 metric.</li>
+</ul>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span><span class="inscope">NPPE-1 macro-F1</span><span class="drill">Drills C2, C3</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is focal loss?</summary><div class="ans">
+<div class="f">FL(p_t) = −α_t · (1 − p_t)^γ · log p_t        (γ = 0 gives plain cross-entropy)</div>
+<p>The factor (1 − p_t)^γ shrinks the loss of examples the model already gets right. With γ = 2, an easy example at p_t = 0.9 has CE 0.105 but focal
+0.00105 (×0.01). A hard one at p_t = 0.1 keeps most of its loss (2.303 → 1.865). It comes from RetinaNet, a one-stage detector where about 100k easy
+background anchors would otherwise dominate the gradient. α additionally balances the classes.</p>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span><span class="drill">Drill C3</span></div></div></details>
+
+<details class="q"><summary>Why does data augmentation help, and which kinds would you use?</summary><div class="ans">
+<p>It creates label-preserving variations, so the model learns invariance and overfits less. Examples: random crop/resize, horizontal flip, colour
+jitter, small rotations. AlexNet relied on heavy augmentation; YOLOv5 adds Mosaic and MixUp. In detection, the <strong>boxes must be transformed with
+the image</strong>; a flip must flip x coordinates too. Don't use augmentations that change the label, such as flipping digits like 6/9.</p>
+<div class="src"><span class="inscope">Obj-rec s13</span><span class="inscope">Detection s61</span></div></div></details>
+
+<h3>V3 · Object detection</h3>
+
+<details class="q"><summary><span class="star">★</span>How is detection different from classification, and why can't you just regress boxes?</summary><div class="ans">
+<p>Classification gives one label per image. Detection gives a <strong>variable number</strong> of (class, box) pairs. A fixed-size regression output
+can't handle "3 objects here, 12 there". Treating it as classification over sliding windows means trying every position, scale and aspect
+ratio: far too many crops. Region proposals cut that to about 2,000 likely boxes.</p>
+<div class="src"><span class="inscope">Detection s3–12</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Walk me through R-CNN and why it was slow.</summary><div class="ans">
+<p>Selective search gives about 2k class-agnostic proposals → each is <strong>warped</strong> to a fixed size → a ConvNet runs <strong>on every
+region</strong> (about 2,000 forward passes per image) → per-class linear SVMs score it → a bbox regressor refines it.</p>
+<p>Problems:</p>
+<ul>
+  <li>Ad hoc objectives trained separately (softmax log loss, then post-hoc SVMs with hinge loss, then least-squares box regression), not end-to-end.</li>
+  <li>Training took <strong>84 hours</strong> and lots of disk for cached features.</li>
+  <li>Inference was <strong>47 s/image</strong> with VGG16.</li>
+</ul>
+<div class="src"><span class="inscope">Detection s13–21</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What did Fast R-CNN change? What is RoI pooling?</summary><div class="ans">
+<p>Run the ConvNet <strong>once on the whole image</strong>. Project each proposal onto the conv5 feature map. <strong>RoI pooling</strong> splits that
+region into a fixed grid (e.g. 7×7) and max-pools each cell, so every proposal gives a same-size feature whatever the box size. Then FC layers feed
+two heads: softmax classification and box regression. A single <strong>multi-task loss</strong> (log loss + smooth L1) trains everything end to end.</p>
+<p>What's still wrong: the proposals come from <em>outside</em> the network. Selective search alone takes about <strong>2 s per image</strong> (EdgeBoxes 0.2 s), which is now the bottleneck. Faster R-CNN fixes that.</p>
+<div class="src"><span class="inscope">Detection s23–30</span></div></div></details>
+
+<details class="q"><summary>Why smooth L1 for box regression?</summary><div class="ans">
+<div class="f">smoothL1(x) = 0.5 x²  if |x| &lt; 1,   |x| − 0.5  otherwise</div>
+<p>It is quadratic near zero, so the gradient is gentle when the box is nearly right, and linear for big errors, so outlier boxes don't explode the
+gradient the way L2 would.</p>
+<div class="src"><span class="inscope">Detection s28</span><span class="beyond">Formula: beyond</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Faster R-CNN: what is the RPN and what are anchors?</summary><div class="ans">
+<p>The <strong>Region Proposal Network</strong> is a small fully convolutional net sliding over the shared feature map. At each location it has
+<strong>k anchors</strong>, reference boxes of several scales and aspect ratios. For each anchor it predicts an objectness score and 4 box offsets.
+The top proposals go through RoI pooling into the Fast R-CNN head. One network, four losses: RPN classification, RPN box, final classification,
+final box.</p>
+<p>In the week-10 notebook printout the RPN head has <code>cls_logits = Conv2d(256, 3)</code> and <code>bbox_pred = Conv2d(256, 12)</code>: 3 anchors per
+location × (1 score, 4 offsets). The training loss dict holds <code>loss_objectness</code>, <code>loss_rpn_box_reg</code>, <code>loss_classifier</code>,
+<code>loss_box_reg</code>.</p>
+<p>Speed on VOC07 with VGG-16: R-CNN about 50 s (66.0 mAP), Fast R-CNN about 2 s (66.9), Faster R-CNN <strong>198 ms</strong> (69.9).</p>
+<div class="src"><span class="inscope">Detection s32–35</span><span class="inscope">W10 RCNN nb cells 26, 29</span></div></div></details>
+
+<details class="q"><summary>How are box offsets parameterised relative to an anchor?</summary><div class="ans">
+<div class="f">t_x = (x − x_a)/w_a   t_y = (y − y_a)/h_a   t_w = log(w/w_a)   t_h = log(h/h_a)</div>
+<p>Dividing by the anchor size makes the targets scale-invariant. The log keeps widths positive and turns ratios into differences.</p>
+<div class="src"><span class="beyond">Beyond the course</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>One-stage vs two-stage detectors?</summary><div class="ans">
+<p><strong>Two-stage</strong> (R-CNN family): first propose regions, then classify and refine each one. Usually more accurate, especially in localisation,
+but slower. <strong>One-stage</strong> (YOLO, SSD, RetinaNet): predict boxes and classes densely in a single pass. Much faster (YOLO 45 FPS, Fast YOLO
+155 FPS), historically less accurate on small objects. They face a huge foreground/background imbalance, which focal loss was invented for.</p>
+<div class="src"><span class="inscope">Detection s37, s58–60</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Explain YOLO v1's output tensor.</summary><div class="ans">
+<p>The image is resized to <strong>448×448</strong> and split into an <strong>S×S = 7×7</strong> grid. The cell containing an object's centre is responsible
+for it. Each cell predicts <strong>B = 2</strong> boxes, each as (x, y, w, h, confidence), plus <strong>C = 20</strong> class probabilities P(class |
+object). So the output is S×S×(B·5 + C) = 7×7×<strong>30</strong> = 1,470 numbers from one forward pass of a 24-conv-layer network.</p>
+<p>At test time: class score = P(class | object) × box confidence → threshold → NMS.</p>
+<div class="src"><span class="inscope">Detection s37–47</span><span class="inscope">W10 YOLO nb config (im_size 448, S 7, B 2, C 20)</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Walk me through the YOLO loss. Why √w, λ_coord = 5 and λ_noobj = 0.5?</summary><div class="ans">
+<p>It is a sum of squared errors with five parts:</p>
+<ol>
+  <li>x, y error, weighted by λ_coord.</li>
+  <li>√w, √h error, weighted by λ_coord.</li>
+  <li>Confidence error for boxes that contain an object.</li>
+  <li>Confidence error for boxes with no object, weighted by λ_noobj.</li>
+  <li>Class error, only in cells that contain an object.</li>
+</ol>
+<p>Only the <strong>responsible</strong> predictor (the one of the B boxes with the highest IoU with the ground truth) gets the coordinate loss.</p>
+<ul>
+  <li><strong>λ_coord = 5</strong>: localisation matters, and it is outnumbered by the other terms.</li>
+  <li><strong>λ_noobj = 0.5</strong>: most cells are empty, and their confidence errors would swamp the gradient.</li>
+  <li><strong>√w, √h</strong>: a 5-pixel error is serious for a 20-px box and trivial for a 200-px box. The square root shrinks large widths more,
+      so small boxes count relatively more.</li>
+</ul>
+<div class="src"><span class="inscope">Detection s48–51</span><span class="inscope">W10 YOLO nb (YOLOV1Loss)</span></div></div></details>
+
+<details class="q"><summary>What are YOLO v1's weaknesses, and what did later versions add?</summary><div class="ans">
+<p>Each cell has only 2 boxes and one class, so it struggles with <strong>small objects in groups</strong> (a flock of birds) and unusual aspect ratios, and
+makes more <strong>localisation errors</strong> than Fast R-CNN. On the other hand it sees the whole image, so it makes fewer background false positives,
+and it generalises better to artwork.</p>
+<p>YOLOv2 added anchor boxes chosen by k-means on the training boxes ("dimension clusters"). YOLOv5 added AutoAnchor and Mosaic/MixUp augmentation.</p>
+<div class="src"><span class="inscope">Detection s58–61</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Define IoU and compute one.</summary><div class="ans">
+<p>IoU = area of overlap / area of union. Boxes (0,0,4,4) and (2,2,6,6): overlap 2×2 = 4, union 16 + 16 − 4 = 28, IoU = <strong>1/7 ≈ 0.14</strong>. The
+notebook's <code>get_iou</code> adds 1e-6 to the union to avoid dividing by zero. IoU ≥ 0.5 is the usual "correct detection" threshold.</p>
+<div class="src"><span class="inscope">Detection s52–57</span><span class="inscope">W10 YOLO nb get_iou</span><span class="drill">Drill C4</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is non-maximum suppression?</summary><div class="ans">
+<p>A detector fires many overlapping boxes on one object. NMS, per class:</p>
+<ol>
+  <li>Sort the boxes by score.</li>
+  <li>Keep the best box.</li>
+  <li>Delete every remaining box whose IoU with it is above a threshold (0.5 in the YOLO notebook config).</li>
+  <li>Repeat with the next best survivor.</li>
+</ol>
+<p>Too low a threshold merges nearby distinct objects; too high leaves duplicates.</p>
+<div class="src"><span class="inscope">Detection s44</span><span class="inscope">W10 YOLO nb nms_threshold 0.5</span><span class="drill">Drill C4</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How is mAP computed?</summary><div class="ans">
+<ol>
+  <li>Per class, sort all detections by confidence.</li>
+  <li>A detection is a <strong>TP</strong> if its IoU ≥ 0.5 with a not-yet-matched ground-truth box, otherwise an <strong>FP</strong>. Unmatched ground-truth boxes are <strong>FN</strong>.</li>
+  <li>Walking down the list, compute cumulative precision = TP/(TP+FP) and recall = TP/(TP+FN), giving the P–R curve.</li>
+  <li><strong>AP</strong> = area under that curve: either all points (<code>method='area'</code>) or the VOC2007 11-point interpolation (<code>method='interp'</code>,
+      max precision at recall 0, 0.1, …, 1, averaged).</li>
+  <li><strong>mAP</strong> = mean of the per-class APs. COCO's mAP also averages over IoU 0.5:0.95 (beyond).</li>
+</ol>
+<div class="src"><span class="inscope">Detection s52–57</span><span class="inscope">W10 YOLO nb compute_map</span></div></div></details>
+
+<details class="q"><summary>Why does the YOLO notebook use a confidence threshold of 0.001 for evaluation but 0.2 for inference?</summary><div class="ans">
+<p>mAP needs the <em>whole</em> ranked list, so the P–R curve reaches high recall. A high threshold cuts the tail, caps recall and lowers AP. Low-confidence
+boxes cost little, because they sit at the end of the ranking. For showing results you want only confident boxes, hence 0.2.</p>
+<div class="src"><span class="inscope">W10 YOLO nb config (eval 0.001, infer 0.2)</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Walk me through the week-10 Faster R-CNN notebook.</summary><div class="ans">
+<ul>
+  <li>Wheat-head dataset. Boxes come as [x, y, w, h] and are converted to [x0, y0, x1, y1]. Every label is 1.</li>
+  <li><code>num_classes = 2</code>: wheat + <strong>background</strong>. torchvision reserves class 0 for background.</li>
+  <li><code>fasterrcnn_resnet50_fpn(weights=DEFAULT)</code> (COCO), then replace <code>roi_heads.box_predictor</code> with <code>FastRCNNPredictor(in_features, 2)</code>,
+      because the COCO head predicts 91 classes.</li>
+  <li><code>collate_fn = tuple(zip(*batch))</code>: images can differ in size and each has a different number of boxes, so the default stacking collate fails.</li>
+  <li>Freezes every child except the last two (RPN and RoI heads). Adam lr 3e-5, ReduceLROnPlateau(factor 0.1, patience 8), reloads the best weights when
+      the LR drops. Batch 4, 50 epochs.</li>
+  <li>In train mode the model returns a <strong>loss dict</strong>, which is summed. In eval mode it returns boxes, labels and scores.</li>
+  <li>Post-processing keeps boxes with score ≥ 0.5, then <code>torchvision.ops.nms(boxes, scores, iou_threshold=0.8)</code>. The NMS threshold is high on purpose: wheat heads are packed close together, and a low threshold would delete real neighbours.</li>
+</ul>
+<div class="src"><span class="inscope">W10 RCNN nb cells 10–29, inference cell</span></div></div></details>
+
+<details class="q"><summary>The week-10 notebook computes validation loss without <code>model.eval()</code>. Is that a bug?</summary><div class="ans">
+<p>It is deliberate. torchvision detection models only return losses in <strong>train mode</strong>; in eval mode they return predictions. Under
+<code>torch.no_grad()</code> nothing is updated, and the backbone's BN is frozen, so the statistics don't drift. The catch: the RPN still samples proposals
+as in training, so this is a training-style loss, not mAP. A better validation would run eval mode and compute mAP.</p>
+<div class="src"><span class="inscope">W10 RCNN nb cell 29</span></div></div></details>
+
+<details class="q"><summary>Your own week-10 detection assignment: what did you build?</summary><div class="ans">
+<p>Answer from your own hand-in: Kaggle mosquito detection, one box per image, scored by mAP. The notebooks are
+author notes and <code>inference.ipynb</code>; YOLO11 and RT-DETR appear there. Before the viva, be ready to name the model,
+image size, epochs, how you validated, and what you'd change. Tie it back: a one-stage detector, IoU-matched mAP@0.5, NMS at inference.</p>
+<div class="src"><span class="inscope">Graded assignment W10</span></div></div></details>
+
+<h3>V4 · Week 11 (excluded from the viva syllabus, but the rubric names U-Net and Pix2Pix): one answer each</h3>
+
+<details class="q"><summary>What is a U-Net?</summary><div class="ans">
+<p>An encoder–decoder for per-pixel output. The encoder downsamples and captures context. The decoder upsamples back to full resolution.
+<strong>Skip connections concatenate</strong> encoder feature maps into the decoder at the same resolution, restoring the fine detail lost by pooling. The
+course uses it for monocular depth. Your week-11 competition used one as an ensemble member.</p>
+<div class="src"><span class="inscope">Depth deck s18–21</span></div></div></details>
+
+<details class="q"><summary>What is Pix2Pix?</summary><div class="ans">
+<p>A <strong>conditional GAN</strong> for image-to-image translation. The generator (a U-Net) maps the input image to the output image. A <strong>PatchGAN</strong>
+discriminator judges (input, output) pairs patch by patch as real or fake. The loss is the cGAN loss + λ·L1 (λ = 100): L1 keeps the output close to the
+target, and the GAN term adds sharp detail.</p>
+<div class="src"><span class="beyond">Beyond the course</span></div></div></details>
+</section>
+
+<!-- ============================== SPEECH ============================== -->
+<section id="speech">
+<h2>Speech: weeks 5–8 (20 marks)</h2>
+<div class="story"><b>One-minute story</b>
+Speech is a 1-D signal, sampled at 16 kHz for every model in the course. We either hand-craft features (spectrogram, log-mel, MFCC) or learn them
+from raw audio (wav2vec2). Week 5 identifies the language: wav2vec2 vectors are averaged over time and fed to a small 1-D CNN. Week 6 asks "who
+spoke when": Whisper segments → an ECAPA speaker embedding per segment → agglomerative clustering. Week 7 maps audio to text: wav2vec2 + CTC over a
+character vocabulary, scored by WER (Whisper is the sequence-to-sequence alternative). Week 8 goes the other way, text → mel spectrogram → vocoder
+→ waveform, fine-tuning SpeechT5 on Dutch with x-vector speaker embeddings and a HiFi-GAN vocoder.</div>
+
+<h3>S1 · Audio basics and features (week 5)</h3>
+
+<details class="q"><summary><span class="star">★</span>Why resample to 16 kHz? What goes wrong if you don't, or if you go down to 8 kHz?</summary><div class="ans">
+<p>By Nyquist, a sampling rate fs captures frequencies up to fs/2. 16 kHz keeps content up to 8 kHz, which covers most speech energy. More
+importantly, wav2vec2 and Whisper were <strong>pre-trained at 16 kHz</strong>. Feed them 48 kHz samples as if they were 16 kHz and the model "hears" the
+audio three times slower and lower: garbage.</p>
+<p>At 8 kHz (telephone quality) the ceiling drops to 4 kHz, so <strong>fricatives (s, sh, f)</strong> lose their high-frequency energy.</p>
+<p>Resample with <code>cast_column("audio", Audio(sampling_rate=16000))</code> or <code>ffmpeg -ar 16000 -ac 1</code>. Your GA-7 Assamese clips mixed 48, 32
+and 44.1 kHz.</p>
+<div class="src"><span class="inscope">W6 nb ffmpeg cell</span><span class="inscope">GA-7</span><span class="trap">Common slip: 8 kHz loses fricatives</span></div></div></details>
+
+<details class="q"><summary>Stereo audio: what do you do?</summary><div class="ans">
+<p>Average the channels to mono (<code>ffmpeg -ac 1</code>, or <code>wave.mean(axis=0)</code>). Nothing averages them for you. A speaker-embedding model given
+a [2, samples] tensor treats it as a batch of 2 and returns two embeddings.</p>
+<div class="src"><span class="inscope">W6 nb cell 10</span><span class="trap">Common slip: stereo</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How do you compute a spectrogram and a log-mel spectrogram from scratch?</summary><div class="ans">
+<ol>
+  <li>Cut the waveform into <strong>25 ms frames</strong> (400 samples at 16 kHz) every <strong>10 ms</strong> (160 samples).</li>
+  <li>Multiply each frame by a <strong>Hann window</strong>, which tapers the edges and reduces spectral leakage.</li>
+  <li>FFT each frame and take |X|² to get the power spectrogram (frequency × time).</li>
+  <li>Apply a <strong>mel filterbank</strong> of 80 triangular filters spaced evenly on mel = 2595·log10(1 + f/700). This matches the ear: finer resolution
+      at low frequencies.</li>
+  <li>Take the <strong>log</strong>, which compresses the dynamic range the way loudness perception does.</li>
+</ol>
+<p>Whisper's input is exactly this: 80 log-mel bins × 3,000 frames for 30 s. Tacotron2 and SpeechT5 predict 80-bin mel frames.</p>
+<div class="src"><span class="inscope">speech-part-3 p74 (80-dim mel)</span><span class="beyond">STFT recipe: beyond</span><span class="drill">Drill B1</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What are MFCCs, and why might a deep model skip them?</summary><div class="ans">
+<p>Take the log-mel energies and apply a <strong>DCT</strong>; keep the first <strong>13</strong> coefficients. The DCT decorrelates the bins and compacts the
+smooth spectral envelope (the vocal-tract shape) into a few numbers, dropping fine pitch-harmonic detail. Often Δ and ΔΔ are appended (39 features).
+MFCCs suited classic GMM-HMM systems that wanted decorrelated, low-dimensional input. Deep nets prefer log-mel (Whisper) or the raw waveform
+(wav2vec2) and learn their own features.</p>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span><span class="drill">Drill B1</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does wav2vec 2.0 turn audio into representations?</summary><div class="ans">
+<p>A <strong>CNN feature encoder</strong> (7 conv layers, total stride 320 samples) turns raw 16 kHz audio into one 512-d latent every <strong>20 ms</strong>
+(1 s → 49 frames, 2 s → 99). These are projected to 768 and passed through a <strong>12-layer Transformer</strong> (base model), giving contextual vectors.</p>
+<p>Pre-training is self-supervised, like BERT for speech. Mask spans of the latents and train the model to pick the true quantised latent among
+distractors (a contrastive loss). The model is then fine-tuned with CTC; <code>wav2vec2-base-960h</code> was fine-tuned on 960 h of LibriSpeech.</p>
+<p>Week 5 uses <code>Wav2Vec2Model</code> (no CTC head): <code>last_hidden_state</code> is (1, T, 768).</p>
+<div class="src"><span class="inscope">speech-part-1 p5</span><span class="inscope">W5 nb cell 15</span><span class="beyond">Pre-training details: beyond</span><span class="drill">Drill B2</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Walk me through the week-5 language-ID pipeline.</summary><div class="ans">
+<ol>
+  <li><strong>Stream</strong> 200 clips per language (en, es, ro) from <code>facebook/voxpopuli</code>. Streaming avoids downloading the full dataset.</li>
+  <li>Processor (16 kHz, normalise) → <code>Wav2Vec2Model</code> under <code>torch.no_grad()</code>.</li>
+  <li><code>last_hidden_state.squeeze().mean(dim=0)</code>: (1, T, 768) → (T, 768) → <strong>(768,)</strong>, one vector per clip by averaging over time.</li>
+  <li><code>train_test_split</code> 80/20, then 10% of train for validation: 432 / 48 / 120.</li>
+  <li>Map labels {6, 0, 3} → {0, 1, 2} and train the 1-D CNN.</li>
+</ol>
+<div class="src"><span class="inscope">W5 nb cells 15–18</span><span class="inscope">speech-part-1 p4–6</span><span class="trap">Common slip: squeeze(0).mean(0) → (768,)</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Describe the week-5 CNN and count its parameters.</summary><div class="ans">
+<p>The input is (B, 1, 768) via <code>unsqueeze(1)</code>.</p>
+<ul>
+  <li><code>Conv1d(1, 128, k=3, p=1)</code>: 1·128·3 + 128 = <strong>512</strong>. Then ReLU and max-pool 2 → length 384.</li>
+  <li><code>Conv1d(128, 256, k=3, p=1)</code>: 128·256·3 + 256 = <strong>98,560</strong>. Then pool → 192.</li>
+  <li>Flatten: 256 × 192 = <strong>49,152</strong>.</li>
+  <li><code>fc1</code> → 128: <strong>6,291,584</strong>. <code>fc2</code> → 3: <strong>387</strong>.</li>
+  <li>Total <strong>6,391,043</strong>.</li>
+</ul>
+<p>Training: CrossEntropy, Adam lr 1e-3, 20 epochs, <strong>full batch</strong> (one update per epoch). Formulas: Conv1d params = C_in·C_out·k + C_out;
+length out = ⌊(L + 2P − k)/S⌋ + 1. The Quiz 2 variant had length 640 → flatten 40,960 → 5,342,467.</p>
+<div class="src"><span class="inscope">W5 nb cell 18</span><span class="trap">Common slip: 5,342,467</span><span class="drill">Drill B3</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What would you change about the week-5 classifier?</summary><div class="ans">
+<p>The conv slides along the <strong>768 feature dimensions</strong>, which have no natural order, so "local patterns" between neighbouring dimensions mean
+little. Mean pooling also throws away all timing. Better options:</p>
+<ol>
+  <li>An MLP or logistic regression on the pooled 768-d vector. Fewer parameters (the current fc1 alone is 6.3M), and a fair baseline.</li>
+  <li>Keep the time axis: input (B, 768, T) with <code>Conv1d(in_channels=768, …)</code> over time, or attention/statistics pooling (mean + std).</li>
+  <li>Mini-batches, more clips per language, and report test accuracy with a confusion matrix.</li>
+</ol>
+<p>Saying a limitation with a fix is what the examiner wants.</p>
+<div class="src"><span class="inscope">W5 nb cell 18</span></div></div></details>
+
+<details class="q"><summary>What are phonemes, and why can a model tell languages apart?</summary><div class="ans">
+<p>A phoneme is the smallest sound unit that changes meaning: "good" = /g/ /uh/ /d/. A language has about <strong>45–60</strong>. Speech, unlike text, has no
+visible word boundaries. Languages differ in their phoneme inventories, which sounds follow which, and prosody (rhythm, intonation). Wav2vec2 vectors
+capture those differences, so even a small classifier separates en/es/ro.</p>
+<div class="src"><span class="inscope">speech-part-1 p1–2</span></div></div></details>
+
+<details class="q"><summary>How does the course frame a speech task as pattern classification?</summary><div class="ans">
+<p>Signal s(t) → A/D conversion → <strong>features</strong> → classifier → label. Train on labelled clips, tune on a held-out <strong>validation</strong> set, and
+run <strong>inference</strong> on new clips. Like classifying people by (height, weight): a new point goes to the nearer class.</p>
+<div class="src"><span class="inscope">speech-part-1 p4</span></div></div></details>
+
+<h3>S2 · Speaker diarization (week 6)</h3>
+
+<details class="q"><summary><span class="star">★</span>What is speaker diarization and what is the pipeline?</summary><div class="ans">
+<p>"<strong>Who spoke when</strong>." Four steps:</p>
+<ol>
+  <li>Find the speech regions (<strong>VAD</strong> or ASR segments).</li>
+  <li>Compute a <strong>speaker embedding</strong> per segment.</li>
+  <li><strong>Cluster</strong> the embeddings.</li>
+  <li>Label each segment with its cluster.</li>
+</ol>
+<p>ASR is optional; it adds what was said. Language ID is not needed.</p>
+<p>In the course:</p>
+<ul>
+  <li><code>ffmpeg -ar 16000 -ac 1</code> to 16 kHz mono WAV.</li>
+  <li><code>faster_whisper</code> base with <code>compute_type="int8"</code>, <code>beam_size=5</code>, <code>language='en'</code>, giving segments with start, end and text.</li>
+  <li>For each segment, crop the waveform and embed it with ECAPA-TDNN (<code>speechbrain/spkrec-ecapa-voxceleb</code> via pyannote).</li>
+  <li><code>AgglomerativeClustering(2)</code>, then attach the speaker labels to the segments.</li>
+</ul>
+<div class="src"><span class="inscope">speech-part-2 p2–7</span><span class="inscope">W6 nb cell 12</span><span class="trap">Common slip: VAD essential, LID not</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is VAD and why does diarization need it?</summary><div class="ans">
+<p><strong>Voice activity detection</strong> labels each frame as speech or non-speech. It can be energy-based (short-time energy and zero-crossing-rate
+thresholds) or neural (Silero, the pyannote segmentation model). Silence, music or noise segments produce junk embeddings that pull clusters apart
+or form a fake "speaker". In the course notebook, Whisper's segments play this role (they only cover speech). faster-whisper also offers
+<code>vad_filter=True</code>.</p>
+<div class="src"><span class="inscope">Q2-2025T3-Q8</span><span class="beyond">Methods: beyond</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is a speaker embedding? ECAPA-TDNN vs x-vector?</summary><div class="ans">
+<p>Train a network to classify thousands of speakers (VoxCeleb). Then drop the classifier and keep the fixed-length layer before it. Same voice →
+nearby vectors, whatever the words.</p>
+<ul>
+  <li><strong>x-vector</strong>: a TDNN (1-D dilated convs over time) + <strong>statistics pooling</strong> (mean and std over time) → <strong>512-d</strong>. Week 8
+      uses it for SpeechT5.</li>
+  <li><strong>ECAPA-TDNN</strong> adds SE-Res2Net blocks, multi-layer aggregation and <strong>attentive</strong> statistics pooling → <strong>192-d</strong>. Week 6
+      uses it.</li>
+</ul>
+<p>Any input length gives the same fixed size.</p>
+<div class="src"><span class="inscope">speech-part-2 p3</span><span class="inscope">W6 nb cell 12</span><span class="inscope">W8 nb x-vector cell</span><span class="trap">Common slip: any length → 192-d</span></div></div></details>
+
+<details class="q"><summary>Cosine or Euclidean distance between embeddings?</summary><div class="ans">
+<p>cos θ = xᵀy / (‖x‖‖y‖) depends only on the <strong>angle</strong>, not on vector length. Length can vary with loudness or segment duration, but direction
+encodes who is speaking. Cosine distance = 1 − cos θ. On L2-normalised vectors, ‖x − y‖² = 2 − 2cos θ, so both rank pairs the same way.</p>
+<div class="src"><span class="inscope">speech-part-2 p4–5</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does agglomerative clustering work here?</summary><div class="ans">
+<p>Start with every segment as its own cluster. Repeatedly merge the <strong>closest pair</strong> until <code>n_clusters</code> remain (2 known speakers).
+"Closest" depends on the linkage: <strong>ward</strong> (sklearn default: smallest increase in within-cluster variance, Euclidean), complete, average or
+single. <code>labels_</code> has one entry per segment: 4 segments with n_clusters = 2 → shape <strong>(4,)</strong> with 2 distinct values.</p>
+<p>If the number of speakers is unknown, use <code>distance_threshold</code> instead, or pick k by silhouette score.</p>
+<div class="src"><span class="inscope">speech-part-2 p7</span><span class="inscope">W6 nb cell 12</span><span class="trap">Common slip: (4,) 2</span></div></div></details>
+
+<details class="q"><summary>What does Whisper give the diarization pipeline, and what not?</summary><div class="ans">
+<p>Transcription with segment (and optionally word-level) timestamps. It gives <strong>no speaker identity</strong>; that comes from ECAPA. <code>int8</code> is
+quantised weights for faster CPU inference. Whisper was trained on 680,000 hours.</p>
+<div class="src"><span class="inscope">speech-part-2 p3</span><span class="inscope">W6 nb cell 12</span><span class="trap">Common slip: Whisper ≠ speaker embeddings</span></div></div></details>
+
+<details class="q"><summary>Limitations of the course diarization pipeline? Any bug?</summary><div class="ans">
+<ul>
+  <li>Overlapping speech gets one label.</li>
+  <li>A Whisper segment can contain a speaker change.</li>
+  <li>Very short segments give noisy embeddings.</li>
+  <li>The number of speakers must be known.</li>
+</ul>
+<p>Bug in cell 12: the last row's End uses <code>segments[i − 1]["end"]</code> after the loop (the second-to-last segment); it should be
+<code>segments[-1]["end"]</code>. Diarization is usually scored by <strong>DER</strong> = (missed speech + false alarm + speaker confusion) / total speech time
+(beyond).</p>
+<div class="src"><span class="inscope">W6 nb cell 12</span><span class="beyond">DER: beyond</span><span class="drill">Drill B5</span></div></div></details>
+
+<h3>S3 · Speech recognition (week 7)</h3>
+
+<details class="q"><summary><span class="star">★</span>Explain CTC: the blank token, collapsing, and why it's needed.</summary><div class="ans">
+<p>Audio gives about 50 frames per second, far more than characters, and we don't know which frame belongs to which character. CTC lets the model emit
+one symbol per frame from vocabulary + <strong>blank</strong>. Any frame path that <strong>collapses</strong> to the target counts: first merge repeats, then
+drop blanks. <code>h h _ e _ l l _ l o o</code> → <code>h _ e _ l _ l o</code> → "hello". The blank is what keeps the double "l".</p>
+<p>Loss = −log of the <em>sum over all valid paths</em>, computed by dynamic programming (forward–backward), so no frame alignment is needed. It assumes the
+frame outputs are conditionally independent, so there is no built-in language model. In HF wav2vec2, the <strong>[PAD]</strong> token doubles as the blank.</p>
+<div class="src"><span class="inscope">W7 nb</span><span class="beyond">DP details: beyond</span><span class="drill">Drill B4</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How is the week-7 vocabulary built, and why characters?</summary><div class="ans">
+<p>Join all transcripts and take <code>set()</code>: unique <strong>characters</strong>, not words. Replace the space with <code>"|"</code> as the word delimiter,
+then add <code>[UNK]</code> and <code>[PAD]</code>. Save as vocab.json →
+<code>Wav2Vec2CTCTokenizer(unk_token="[UNK]", pad_token="[PAD]", word_delimiter_token="|")</code>.</p>
+<p>Characters keep the output layer tiny, can spell any unseen word, and suit frame-level CTC. The price is longer output sequences and spelling errors.</p>
+<div class="src"><span class="inscope">W7 nb cells 8–19</span><span class="trap">Common slip: set() = characters</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Feature extractor, tokenizer, processor: who does what?</summary><div class="ans">
+<p><code>Wav2Vec2FeatureExtractor(feature_size=1, sampling_rate=16000, padding_value=0.0, do_normalize=True, return_attention_mask=False)</code> turns a raw
+array into normalised <code>input_values</code> (zero mean, unit variance). The tokenizer turns text into label ids. <code>Wav2Vec2Processor</code> wraps both.</p>
+<p><code>processor(audio["array"], sampling_rate=…).input_values[0]</code>: the processor takes <strong>arrays, not file paths</strong>. <code>sampling_rate=</code>
+tells it how to read the array, and <code>[0]</code> takes the only sequence.</p>
+<div class="src"><span class="inscope">W7 nb cells 24–30</span><span class="trap">Common slip: processor input</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What does the CTC data collator do? Where does −100 come in?</summary><div class="ans">
+<p>Inputs and labels have different lengths, so they are padded separately. <code>input_values</code> are padded with 0 to the longest in the batch. Labels
+are padded by the tokenizer, then the padded positions are <strong>replaced with −100</strong> so the CTC loss ignores them.</p>
+<p>Count: labels of length 5, 3, 7, 4 padded to 7 → 2 + 4 + 0 + 3 = <strong>9</strong> × −100.</p>
+<div class="src"><span class="inscope">W7 nb cell 32</span><span class="trap">Common slip: 9</span><span class="drill">Drill B4</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How is the CTC model set up and trained in week 7?</summary><div class="ans">
+<p><code>AutoModelForCTC.from_pretrained("facebook/wav2vec2-base", ctc_loss_reduction="mean", pad_token_id=processor.tokenizer.pad_token_id,
+vocab_size=len(processor.tokenizer))</code>. It adds a new randomly initialised <code>lm_head</code> (768 → vocab).</p>
+<p><code>freeze_feature_encoder()</code> freezes <strong>only the CNN</strong>; the 12 Transformer layers still train.</p>
+<p>Trainer: batch 8, 7 epochs, lr 1e-4, <code>warmup_steps=1000</code>, fp16.</p>
+<p>Learning-rate arithmetic with 7,200 clips:</p>
+<ul>
+  <li>7,200 / 8 = 900 steps per epoch × 7 = 6,300 steps.</li>
+  <li>Step 3,650 is in the decay: 1e-4 × (6,300 − 3,650) / (6,300 − 1,000) = <strong>5e-5</strong>.</li>
+</ul>
+<div class="src"><span class="inscope">W7 nb cells 39–41</span><span class="trap">Common slip: kwargs, freeze, LR</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Define WER and compute one. How does <code>compute_metrics</code> get there?</summary><div class="ans">
+<div class="f">WER = (S + D + I) / N        N = words in the reference; it can exceed 1</div>
+<p>"the cat is sitting on the mat" → "the dog is sitting on mat": 1 substitution (cat → dog) + 1 deletion (the) = 2/7 = <strong>0.286</strong>.</p>
+<p>In the notebook:</p>
+<ol>
+  <li>argmax over the logits.</li>
+  <li><code>batch_decode</code>, which collapses repeats and removes blanks.</li>
+  <li>Replace the −100s in the labels with <code>pad_token_id</code>.</li>
+  <li>Decode the references with <code>group_tokens=False</code>, so real double letters are not merged.</li>
+  <li><code>evaluate.load("wer")</code>.</li>
+</ol>
+<p>CER is the same at character level. NPPE-2's leaderboard averages WER per clip.</p>
+<div class="src"><span class="inscope">W7 nb cells 35–36</span><span class="inscope">NPPE-2</span><span class="trap">Common slip: 2/7</span></div></div></details>
+
+<details class="q"><summary>What shape and meaning do the CTC logits have?</summary><div class="ans">
+<p><strong>(batch, frames, vocab_size)</strong>: raw, unnormalised scores for every token (blank included) at every frame. Softmax would turn them into
+probabilities; argmax gives greedy decoding.</p>
+<div class="src"><span class="inscope">W7 nb cells 36, 39</span><span class="trap">Common slip: logits</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does Whisper work?</summary><div class="ans">
+<p>An <strong>encoder–decoder Transformer</strong> trained sequence-to-sequence on 680k hours of weakly supervised, multilingual (audio, transcript) pairs. It
+is <em>not</em> trained with MLM.</p>
+<ul>
+  <li><strong>Encoder</strong>: audio padded or trimmed to 30 s → 80-bin log-mel (3,000 frames at a 10 ms hop) → two conv layers (the second with stride 2,
+      giving 1,500) → Transformer.</li>
+  <li><strong>Decoder</strong>: generates BPE text tokens autoregressively from the <strong>previous text tokens</strong> plus cross-attention to the encoder.</li>
+  <li><strong>Special tokens</strong> set language, task (transcribe or translate to English) and timestamps. So one model does ASR, translation, language ID
+      and no-speech detection.</li>
+</ul>
+<p>Fine-tune with <code>Seq2SeqTrainer</code> and <code>WhisperProcessor</code>, as in your GA-7 (whisper-tiny, Assamese).</p>
+<div class="src"><span class="inscope">speech-part-2 p3</span><span class="inscope">GA-7</span><span class="trap">Common slip: objective, decoder input</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>wav2vec2 + CTC vs Whisper: compare them.</summary><div class="ans">
+<div class="wrap"><table>
+<tr><th></th><th>wav2vec2 + CTC (week 7)</th><th>Whisper</th></tr>
+<tr><td>Architecture</td><td>Encoder + linear head</td><td>Encoder–decoder</td></tr>
+<tr><td>Input</td><td>Raw waveform</td><td>Log-mel 80 × 3000</td></tr>
+<tr><td>Output</td><td>One character per frame, in parallel</td><td>BPE tokens, one at a time (autoregressive)</td></tr>
+<tr><td>Language model</td><td>None (add an n-gram LM)</td><td>Implicit in the decoder</td></tr>
+<tr><td>Typical errors</td><td>Spelling errors</td><td>Hallucinations and repeats on silence or noise</td></tr>
+<tr><td>Trainer</td><td><code>Trainer</code></td><td><code>Seq2SeqTrainer</code></td></tr>
+</table></div>
+<div class="src"><span class="inscope">W7 nb</span><span class="inscope">GA-7</span><span class="trap">Common slip: Seq2SeqTrainer</span></div></div></details>
+
+<details class="q"><summary>Greedy vs beam search decoding?</summary><div class="ans">
+<p>Greedy takes the argmax at each step: fast, but it may miss a better whole sequence. <strong>Beam search</strong> keeps the top-k partial hypotheses
+(<code>beam_size=5</code> in the week-6 faster-whisper call) and returns the best overall. It costs k times more compute and usually lowers WER,
+especially with a language model.</p>
+<div class="src"><span class="inscope">W6 nb cell 12</span></div></div></details>
+
+<h3>S4 · Text-to-speech (week 8)</h3>
+
+<details class="q"><summary><span class="star">★</span>What does a TTS system have to do, and why is it hard?</summary><div class="ans">
+<p>Text front end: normalisation ("RFC 822" → "RFC eight twenty two") and <strong>G2P</strong> (AGRICULTURE → AE G R IH K AH L CH ER). Then an acoustic model
+predicts a mel spectrogram, and a <strong>vocoder</strong> makes the waveform.</p>
+<p>It is "decompressing": 20 phones → 200 frames (10 ms shift) → <strong>32,000 samples</strong> for 2 s at 16 kHz. It is also one-to-many: the same text can
+be spoken with many prosodies.</p>
+<div class="src"><span class="inscope">speech-part-3 p51–54, p63–65</span></div></div></details>
+
+<details class="q"><summary>Unit selection vs HMM-based (HTS) vs neural TTS?</summary><div class="ans">
+<ul>
+  <li><strong>Unit selection</strong> joins recorded units from a large database, chosen by target and join costs. Very natural when a good unit exists;
+      needs a huge database, glitches at joins, little flexibility.</li>
+  <li><strong>HTS</strong> (statistical parametric, HMM): models acoustic parameters per context-dependent unit. Small and flexible, but muffled and
+      over-smoothed.</li>
+  <li><strong>Neural</strong> (DNN, then LSTM, then end-to-end): better quality, needs more data and compute.</li>
+</ul>
+<div class="src"><span class="inscope">speech-part-3 p24–50</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is WaveNet?</summary><div class="ans">
+<p>An autoregressive model of the raw waveform: p(x) = Π p(x_t | x_1 … x_{t−1}). It uses a stack of <strong>causal, dilated convolutions</strong>; doubling
+dilations grow the receptive field cheaply. Training is parallel (all targets are known); <strong>synthesis is one sample at a time, so it is slow</strong>.
+Conditioning on linguistic features h, and optionally speaker identity, makes it a TTS model or a vocoder. Very good quality, but data-hungry and
+compute-heavy.</p>
+<div class="src"><span class="inscope">speech-part-3 p55–62</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Explain Tacotron2 and its stop token.</summary><div class="ans">
+<ul>
+  <li><strong>Encoder</strong>: character embeddings → conv layers (local context) → bidirectional LSTM (sequence context).</li>
+  <li><strong>Attention</strong> makes a context vector at every decoder step: which characters to "read" now.</li>
+  <li><strong>Decoder</strong> (autoregressive): pre-net (2 FC) → 2 LSTM layers → linear projection to an <strong>80-d mel frame</strong>. A post-net refines the result.</li>
+  <li><strong>Stop token</strong>: a linear layer → sigmoid gives the probability that speech is finished. Stop when it crosses a threshold.</li>
+  <li>A WaveNet vocoder makes the waveform.</li>
+</ul>
+<p>Weaknesses: repeated or skipped words from bad attention and error propagation, slow inference, no control over speed or prosody.</p>
+<div class="src"><span class="inscope">speech-part-3 p69–78</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does FastSpeech fix Tacotron2's problems? What is the length regulator?</summary><div class="ans">
+<p>It is <strong>non-autoregressive</strong>. Feed-forward Transformer blocks use self-attention plus <strong>1-D convs</strong> instead of the dense FFN, because
+neighbouring frames are related. All mel frames come out in parallel, which makes it fast.</p>
+<p>The <strong>length regulator</strong> repeats each phoneme's hidden state d_i times, so the sequence length matches the mel frames. This hard alignment
+removes skips and repeats. Scaling the durations by α controls speed: α = 0.5 turns [2, 2, 3, 1] into [1, 1, 1.5, 0.5] ≈ [1, 1, 2, 1].</p>
+<p>A <strong>duration predictor</strong> (2 × conv1d + LayerNorm + linear) is used at synthesis. Training durations come from a teacher's
+(Tacotron2's) attention alignments: <strong>knowledge distillation</strong>.</p>
+<div class="src"><span class="inscope">speech-part-3 p79–93</span></div></div></details>
+
+<details class="q"><summary>FastSpeech → FastSpeech2: what changed?</summary><div class="ans">
+<p>The teacher is dropped. FastSpeech2 trains on <strong>ground-truth mels</strong>, takes durations from an <strong>external aligner</strong>, and adds
+<strong>pitch and energy</strong> predictors for more natural variation. At synthesis, the duration, pitch and energy predictors are all used.</p>
+<div class="src"><span class="inscope">speech-part-3 p94–98</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is a vocoder and which ones exist?</summary><div class="ans">
+<p>A mel spectrogram has no phase and is compressed. A vocoder <strong>reconstructs the waveform</strong> from it. Neural vocoders: WaveNet (autoregressive,
+slow), WaveGlow (flow-based), and GAN-based ones (Parallel WaveGAN, MelGAN, multi-band MelGAN, <strong>HiFi-GAN</strong>, StyleMelGAN), which are fast and
+high quality. Week 8 uses <code>microsoft/speecht5_hifigan</code>. End-to-end models (FastSpeech2s, VITS, JETS) skip the mel stage entirely.</p>
+<div class="src"><span class="inscope">speech-part-3 p99–101</span><span class="inscope">W8 nb cell 57</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does SpeechT5 do TTS in week 8?</summary><div class="ans">
+<p>One shared encoder–decoder Transformer with modality-specific <strong>pre-nets and post-nets</strong>.</p>
+<ul>
+  <li>For TTS: a text pre-net feeds the encoder.</li>
+  <li>The speech-decoder pre-net takes the previous mel frames plus a <strong>speaker embedding</strong> (512-d x-vector from
+      <code>speechbrain/spkrec-xvect-voxceleb</code>, L2-normalised).</li>
+  <li>The post-net outputs <strong>80-bin log-mel frames</strong> and a stop probability.</li>
+  <li><code>reduction_factor = 2</code>: it predicts 2 frames per decoder step, so the collator trims label lengths to a multiple of 2.</li>
+</ul>
+<p><code>model.generate_speech(input_ids, speaker_embeddings, vocoder=vocoder)</code> returns a 16 kHz waveform. <strong>Without a vocoder it returns the
+spectrogram.</strong> HiFi-GAN is a separate checkpoint, not part of SpeechT5.</p>
+<div class="src"><span class="inscope">W8 nb cells 38–60</span><span class="trap">Common slip: vocoder separate, enc–dec</span><span class="drill">Drill B6</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How is the week-8 data prepared and the model trained?</summary><div class="ans">
+<ul>
+  <li>VoxPopuli <strong>nl</strong> (Dutch). The English tokenizer lacks some letters, so accented characters are replaced (e.g. à → a, ë → e).</li>
+  <li>Keep speakers with <strong>100–400</strong> examples (enough per voice, no single voice dominating). Drop inputs of 200 tokens or more (memory).</li>
+  <li>An x-vector per example. <code>processor(text=…, audio_target=…)</code> gives <code>input_ids</code> plus log-mel <code>labels</code>.</li>
+  <li>The collator pads and sets label padding to <strong>−100</strong>, so the spectrogram loss ignores it.</li>
+  <li><code>Seq2SeqTrainer</code>: batch 8 × accumulation 4 = <strong>32</strong>, lr 1e-4, warmup 200, <code>max_steps=1000</code>, fp16, <code>label_names=["labels"]</code>.</li>
+  <li>Caveat in the notebook: the x-vector model was trained on English VoxCeleb, but is applied to Dutch.</li>
+</ul>
+<div class="src"><span class="inscope">W8 nb cells 18–46</span><span class="trap">Common slip: accumulation arithmetic</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How do you evaluate a TTS system?</summary><div class="ans">
+<p><strong>Objective</strong>: mel-cepstral distortion (MCD) between synthesised and reference speech. You can also run ASR on the output and report WER/CER
+for intelligibility (beyond).</p>
+<p><strong>Subjective</strong> (the real test):</p>
+<ul>
+  <li><strong>MOS</strong>: listeners rate naturalness 1–5; report the mean with a confidence interval.</li>
+  <li><strong>DMOS</strong>: degradation relative to a reference.</li>
+  <li><strong>Pairwise comparison</strong>: listeners pick the preferred of two (A/B) samples.</li>
+</ul>
+<div class="src"><span class="inscope">speech-part-3 p104</span></div></div></details>
+
+<details class="q"><summary>How would you build TTS for a low-resource dialect?</summary><div class="ans">
+<p>Start from a pre-trained model and fine-tune. Use <strong>phoneme</strong> inputs (they share sounds with related languages) and speaker embeddings from the
+dialect's speakers. Keep the architecture: changing the hidden size breaks the pre-trained weights.</p>
+<div class="src"><span class="inscope">Q2-2025T1-Q18</span></div></div></details>
+</section>
+
+<!-- ============================== TEXT ============================== -->
+<section id="text">
+<h2>Text: weeks 1–4 (20 marks)</h2>
+<div class="story"><b>One-minute story</b>
+Hugging Face gives the pieces. <em>Datasets</em> loads and transforms data (Arrow, map/filter, streaming). <em>Tokenizers</em> turns text into subword ids
+(BPE, WordPiece, Unigram) through normalizer → pre-tokenizer → model → post-processor. <em>Transformers</em> gives the models and
+<code>Trainer</code>. We pre-train a GPT-style decoder with causal LM (labels = inputs, shifted inside the model), contrast it with BERT's masked LM,
+and then adapt pre-trained models: full fine-tuning, head-only, or PEFT/LoRA, with 8-bit/4-bit quantization to fit a T4. Beyond fine-tuning
+come prompting, instruction tuning and RLHF.</div>
+
+<h3>T1 · Transformer architecture</h3>
+
+<details class="q"><summary><span class="star">★</span>Explain self-attention and multi-head attention.</summary><div class="ans">
+<p>Each token makes a query, a key and a value (linear projections). Attention weights = softmax(QKᵀ / √d_k), and the output is those weights times V:
+every token becomes a weighted mix of all tokens.</p>
+<ul>
+  <li><strong>√d_k</strong> stops the dot products from growing with dimension and saturating the softmax.</li>
+  <li><strong>Multi-head</strong>: h heads of size d/h each learn different relations; they are concatenated and projected by W_O.</li>
+  <li>Parameters per layer: <strong>4d²</strong> (+4d biases), independent of the number of heads and the sequence length.</li>
+  <li>Compute and memory: O(N²) in sequence length.</li>
+</ul>
+<div class="src"><span class="inscope">lecture-1 p12</span><span class="inscope">lecture-3 p29–31, p40</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Encoder-only vs decoder-only vs encoder–decoder?</summary><div class="ans">
+<ul>
+  <li><strong>Encoder-only</strong> (BERT, RoBERTa, DistilBERT): bidirectional attention, trained with MLM. Best for understanding: classification, NER.
+      NPPE-1 used these.</li>
+  <li><strong>Decoder-only</strong> (GPT, Llama): causal mask, trained with CLM. Best for generation.</li>
+  <li><strong>Encoder–decoder</strong> (T5, BART; Whisper and SpeechT5 in speech): the decoder cross-attends to the encoder. Best for sequence-to-sequence.</li>
+</ul>
+<div class="src"><span class="inscope">lecture-3 p7–13</span><span class="inscope">NPPE-1</span></div></div></details>
+
+<details class="q"><summary>What is inside one Transformer block? Why positional embeddings?</summary><div class="ans">
+<p>Multi-head attention and a feed-forward net (d → 4d → d with GELU), each wrapped in a residual connection and LayerNorm. Attention by itself is
+<strong>permutation-invariant</strong> (it sees a set), so position must be added: learned embeddings (GPT, BERT) or sinusoidal ones (the original
+Transformer). Transformers replaced RNNs because they process all positions in parallel and connect distant tokens directly.</p>
+<div class="src"><span class="inscope">lecture-1 p12, p20–28</span><span class="inscope">lecture-3 p35, p39</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does the causal mask work?</summary><div class="ans">
+<p>Add −∞ above the diagonal of the N×N score matrix before the softmax (<code>torch.triu(…, diagonal=1)</code>), so token t can attend only to positions
+≤ t. <strong>Row = query, column = key.</strong> With <code>diagonal=0</code> the first row would be all −∞ → NaN.</p>
+<div class="src"><span class="inscope">lecture-3 p28–31</span><span class="trap">Common slip: mask indexing</span></div></div></details>
+
+<details class="q"><summary>How many parameters does GPT-1 have?</summary><div class="ans">
+<p>V = 40,478, context 512, d = 768, 12 layers, FFN 3,072, head tied to the token embeddings, no biases in attention, no LayerNorm counted:</p>
+<ul>
+  <li>Embeddings: 31,480,320.</li>
+  <li>Attention: 12 × 4d² = 28,311,552.</li>
+  <li>FFN: 12 × (2·d·d_ff + d_ff + d) = 56,669,184.</li>
+  <li>Total <strong>116,461,056</strong>.</li>
+</ul>
+<div class="src"><span class="inscope">lecture-3 p40–43</span></div></div></details>
+
+<h3>T2 · Datasets and data pipelines</h3>
+
+<details class="q"><summary><span class="star">★</span>What makes HF Datasets useful? Which operations matter?</summary><div class="ans">
+<p>It is backed by <strong>Apache Arrow</strong> and memory-mapped from disk, so a dataset bigger than RAM is fine. <code>load_dataset</code> returns a
+<code>DatasetDict</code> of splits.</p>
+<ul>
+  <li><code>select</code>, <code>filter</code>, <code>map</code>, <code>remove_columns</code>, <code>train_test_split</code>.</li>
+  <li><code>map(batched=True)</code> is fast, and returns a <strong>new</strong> dataset. Assign it, or nothing changes.</li>
+  <li><code>concatenate_datasets</code> needs the same features. <code>interleave_datasets</code> mixes with given probabilities.</li>
+  <li><code>streaming=True</code> → an <code>IterableDataset</code> that yields lazily (<code>take</code>, <code>skip</code>, <code>shuffle(buffer_size)</code>). Week 5 streams VoxPopuli.</li>
+  <li><code>save_to_disk</code>.</li>
+</ul>
+<div class="src"><span class="inscope">lecture-1 p29–33</span><span class="inscope">Datasets nb</span><span class="trap">Common slip: map without assignment</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Write (say) a custom PyTorch Dataset and DataLoader for text.</summary><div class="ans">
+<p>A <code>Dataset</code> defines <code>__len__</code> and <code>__getitem__</code>, which returns one tokenised example. A <code>DataLoader</code> batches, shuffles and
+calls a <code>collate_fn</code>. Use <strong>dynamic padding</strong> (<code>DataCollatorWithPadding</code>): pad to the longest in the batch rather than a global
+max_length. It saves compute. <code>attention_mask</code> marks the real tokens.</p>
+<div class="src"><span class="inscope">Task-specific nb</span><span class="drill">Drill A1</span></div></div></details>
+
+<h3>T3 · Tokenization</h3>
+
+<details class="q"><summary><span class="star">★</span>Why subword tokenization?</summary><div class="ans">
+<p>Word-level gives a huge vocabulary and out-of-vocabulary words. Character-level gives very long sequences of weak units. Subwords keep frequent
+words whole and split rare ones into pieces ("token" + "##ization"), so there is <strong>no OOV</strong> and the vocabulary stays manageable. A bigger
+vocabulary means shorter sequences but a bigger V·d embedding matrix.</p>
+<div class="src"><span class="inscope">lecture-2 p2–11</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does BPE train?</summary><div class="ans">
+<ol>
+  <li>Pre-tokenise into words with counts and split each word into characters (plus an end-of-word marker).</li>
+  <li>Count every adjacent pair, weighted by word frequency.</li>
+  <li><strong>Merge the most frequent pair</strong> into a new token and record the merge.</li>
+  <li>Repeat until the vocabulary size is reached. |V| = base symbols + number of merges.</li>
+</ol>
+<p>Encoding applies the merges in learned order. The course notebook trains on BookCorpus with <code>Lowercase</code> + <code>Whitespace</code> and
+<code>BpeTrainer(vocab_size=32000, special_tokens=["[PAD]","[UNK]"], continuing_subword_prefix='##')</code>, saved as <code>hopper.json</code>.</p>
+<div class="src"><span class="inscope">lecture-2 p12–33</span><span class="inscope">Tokenizer nb</span><span class="drill">Drill A5</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How is WordPiece different from BPE?</summary><div class="ans">
+<p>Same merge loop, different choice. WordPiece merges the pair with the highest <strong>score = f(ab) / (f(a)·f(b))</strong>, the likelihood gain. It prefers
+pairs whose parts rarely appear apart, not just frequent pairs. Example: f(ab) = 20, f(a) = 50, f(b) = 40 → 0.01. Continuation pieces carry the
+<strong>##</strong> prefix (BERT).</p>
+<div class="src"><span class="inscope">lecture-2 p34–39</span><span class="trap">Common slip: ## prefix</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What is Unigram / SentencePiece?</summary><div class="ans">
+<p>It works top-down. Start from a <strong>large</strong> candidate vocabulary where every token has a probability. A segmentation's probability is the
+product of its tokens' probabilities, and <strong>Viterbi</strong> finds the best one. Iterate with EM, each time removing the tokens whose loss hurts the
+corpus likelihood least, until the target size.</p>
+<p><strong>SentencePiece</strong> treats text as a raw stream with the space as ▁, so it needs no pre-tokenisation. That makes it work for languages without
+spaces (Japanese, Thai).</p>
+<div class="src"><span class="inscope">lecture-2 p40–52</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What are the stages of the HF Tokenizers pipeline?</summary><div class="ans">
+<ol>
+  <li><strong>Normalizer</strong>: lowercase, Unicode NFD, strip accents.</li>
+  <li><strong>Pre-tokenizer</strong>: split on whitespace and punctuation.</li>
+  <li><strong>Model</strong>: BPE, WordPiece or Unigram.</li>
+  <li><strong>Post-processor</strong>: add [CLS]/[SEP] with <code>TemplateProcessing</code>, and set <code>token_type_ids</code>.</li>
+</ol>
+<p>A <strong>decoder</strong> maps ids back to text. The <code>Encoding</code> holds ids, tokens, offsets, attention_mask, type_ids and word_ids. Wrap the tokenizer in
+<code>PreTrainedTokenizerFast</code> to use it with Transformers.</p>
+<div class="src"><span class="inscope">lecture-2 p53–59</span><span class="inscope">Tokenizer nb</span></div></div></details>
+
+<details class="q"><summary>What are the special tokens for?</summary><div class="ans">
+<ul>
+  <li><strong>[CLS]</strong>: whole-sequence representation for classification.</li>
+  <li><strong>[SEP]</strong>: separates segments.</li>
+  <li><strong>[PAD]</strong>: padding, with attention_mask 0.</li>
+  <li><strong>[UNK]</strong>: unknown symbol. Without an unk token, unseen characters are silently dropped.</li>
+  <li><strong>[MASK]</strong>: the MLM target.</li>
+</ul>
+<p>Special tokens get the first ids, in the order listed in the trainer. GPT-2 has no pad token, so set <code>pad_token = eos_token</code>.</p>
+<div class="src"><span class="inscope">lecture-2 p55–59</span><span class="inscope">pretraining-gpt cells 32–33</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Padding and truncation: what are the gotchas?</summary><div class="ans">
+<ul>
+  <li><code>padding=True</code> pads to the longest in the batch; <code>padding="max_length"</code> pads to max_length.</li>
+  <li><code>max_length</code> <strong>includes</strong> the special tokens: 128 = 126 text tokens + [CLS] + [SEP].</li>
+  <li>Training usually pads on the <strong>right</strong>. Batched <code>generate()</code> with a decoder-only model needs <strong>left</strong> padding, so the last
+      real token sits at the end.</li>
+</ul>
+<div class="src"><span class="inscope">pretraining-gpt cells 19, 30</span></div></div></details>
+
+<h3>T4 · Pre-training objectives</h3>
+
+<details class="q"><summary><span class="star">★</span>CLM vs MLM: how are the labels made?</summary><div class="ans">
+<p><strong>CLM</strong> (GPT): predict the next token under a causal mask. <code>DataCollatorForLanguageModeling(tokenizer, mlm=False)</code> sets labels =
+input_ids; the <strong>shift happens inside the model's loss</strong> (logits[:, :-1] against labels[:, 1:]). Rolling the labels yourself shifts them twice.</p>
+<p><strong>MLM</strong> (BERT): choose 15% of tokens. Of those, 80% become [MASK], 10% a random token, 10% stay unchanged. Every other position is
+labelled −100. It sees both sides, which suits understanding, but it can't generate left to right.</p>
+<div class="src"><span class="inscope">lecture-3 p22–31</span><span class="inscope">pretraining-gpt cells 44, 50</span><span class="inscope">eval-mmlu-cli lines 27–30</span><span class="trap">Common slip: double shift</span><span class="drill">Drill A6</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What does −100 do, and how is it different from attention_mask?</summary><div class="ans">
+<p>−100 is <code>CrossEntropyLoss</code>'s <code>ignore_index</code>: those positions add nothing to the <strong>loss</strong>. attention_mask controls which tokens can be
+<strong>attended to</strong>. They are different jobs; a padded token needs both. Used for MLM non-masked positions, CTC and TTS label padding, and NER
+sub-tokens.</p>
+<div class="src"><span class="inscope">eval-mmlu-cli line 24</span><span class="inscope">W7 cell 32</span><span class="inscope">W8 cell 38</span></div></div></details>
+
+<details class="q"><summary>Why pre-train with self-supervision? What is continued pre-training?</summary><div class="ans">
+<p>Labelled data is expensive; raw text is plentiful, and the next token is a free label. <strong>Continued pre-training</strong> keeps training a pre-trained
+model on new-domain or new-language text with the same CLM objective. The course does Tamil (<code>ai4bharat/sangraha</code>) on Llama-3.2-1B, with
+<strong>sequence packing</strong>: concatenate texts with EOS and cut fixed-length blocks, so no compute is wasted on padding.</p>
+<div class="src"><span class="inscope">lecture-3 p14–17</span><span class="inscope">contpretrain nb</span></div></div></details>
+
+<h3>T5 · Fine-tuning</h3>
+
+<details class="q"><summary><span class="star">★</span>How do you fine-tune for sequence classification?</summary><div class="ans">
+<p><code>AutoModelForSequenceClassification.from_pretrained(ckpt, num_labels=K)</code> loads the body and adds a <strong>new, randomly initialised head</strong>
+(<code>classifier</code> for BERT, <code>score</code> for Llama), which triggers the "newly initialized" warning. Three choices:</p>
+<ul>
+  <li><strong>Full fine-tuning</strong>: everything trains.</li>
+  <li><strong>Head-only</strong>: the body is frozen. The week-4 notebook trains only <code>score</code> on IMDB.</li>
+  <li><strong>PEFT</strong>.</li>
+</ul>
+<p><code>compute_metrics(eval_pred)</code> takes (logits, labels), applies argmax, and returns accuracy (<code>evaluate.load("accuracy")</code>) or macro-F1.</p>
+<div class="src"><span class="inscope">lecture-4 p2–6</span><span class="inscope">task-specific nb cells 19, 33</span><span class="drill">Drill A2</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Which <code>TrainingArguments</code> matter, and how do the step counts work?</summary><div class="ans">
+<p>The ones to know:</p>
+<ul>
+  <li><code>per_device_train_batch_size</code>, <code>gradient_accumulation_steps</code>, <code>learning_rate</code>.</li>
+  <li><code>num_train_epochs</code> or <code>max_steps</code>.</li>
+  <li><code>warmup_steps</code> / <code>warmup_ratio</code>, <code>weight_decay</code>, <code>max_grad_norm</code>.</li>
+  <li><code>eval_strategy</code> / <code>save_strategy</code>, <code>fp16</code>.</li>
+  <li><code>load_best_model_at_end</code> with <code>metric_for_best_model</code>.</li>
+</ul>
+<div class="f">effective batch = per_device × accumulation × GPUs      steps/epoch = ⌈N / effective batch⌉
+lr: linear warmup peak·t/W, then linear decay peak·(T − t)/(T − W)</div>
+<p><code>Trainer(model, args, train_dataset, eval_dataset, data_collator, processing_class=tokenizer, compute_metrics)</code>, then <code>trainer.train()</code>.</p>
+<div class="src"><span class="inscope">pretraining-gpt cell 71</span><span class="inscope">W7 cell 41</span><span class="inscope">W8 cell 46</span><span class="trap">Common slip: LR, steps</span><span class="drill">Drill A4</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How do you spot and fix overfitting or underfitting?</summary><div class="ans">
+<p><strong>Overfitting</strong>: training loss keeps falling while validation loss rises and the validation metric stalls. Fix with early stopping (best
+checkpoint), weight decay, dropout, more or augmented data, a lower lr or fewer epochs, or PEFT (fewer trainable parameters).</p>
+<p><strong>Underfitting</strong>: both losses stay high. Fix with more capacity, more epochs, a higher lr, or unfreezing more layers.</p>
+<p>Always judge on a held-out set. NPPE-1 used 5-fold out-of-fold validation.</p>
+<div class="src"><span class="inscope">author notes</span><span class="beyond">General recipe: beyond</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>How does token classification (NER) work in HF?</summary><div class="ans">
+<p>Label <strong>every token</strong> with BIO tags (B-PER, I-PER, O …) using <code>AutoModelForTokenClassification(num_labels=…)</code>. Words split into
+sub-tokens, so align labels with <code>word_ids()</code>: label the first sub-token of each word, set the other sub-tokens and the special tokens to
+<strong>−100</strong>. <code>DataCollatorForTokenClassification</code> pads labels with −100. Evaluate with <strong>seqeval</strong>, which gives entity-level
+precision, recall and F1. A predicted entity counts only if its whole span and type match.</p>
+<div class="src"><span class="beyond">Beyond the course (named in the rubric)</span></div></div></details>
+
+<details class="q"><summary>What are the limits of full fine-tuning?</summary><div class="ans">
+<p>It needs a full copy of the model per task, plus all the optimizer memory (fp32 + Adam ≈ 16 bytes per parameter). It can cause
+<strong>catastrophic forgetting</strong> of general abilities. And it needs labelled data per task. Those costs motivate PEFT and prompting.</p>
+<div class="src"><span class="inscope">lecture-4 p7–11</span></div></div></details>
+
+<h3>T6 · PEFT, quantization, precision</h3>
+
+<details class="q"><summary><span class="star">★</span>Explain LoRA: r, alpha, which matrices, initialisation.</summary><div class="ans">
+<p>Freeze W₀ and learn a low-rank update: W = W₀ + (α/r)·B·A, with A (r × d_in) random and <strong>B (d_out × r) zeros</strong>, so training starts from the
+unchanged model.</p>
+<ul>
+  <li>Trainable per matrix: r(d_in + d_out), instead of d_in·d_out.</li>
+  <li><strong>r</strong> = rank (capacity of the update); <strong>α/r</strong> scales it. The course uses r = 16, α = 32, so the scale is 2.</li>
+  <li><code>target_modules</code> chooses the matrices (q_proj, v_proj). <code>modules_to_save</code> keeps a new head trainable.</li>
+  <li><code>TaskType.SEQ_CLS</code> for classification. The course notebook wrongly uses CAUSAL_LM.</li>
+  <li>After training, <code>merge_and_unload()</code> folds BA into W, so inference has no extra latency. Adapters are a few MB and easy to swap.</li>
+</ul>
+<p>Counts: Llama-3.2-1B with r = 16 on q and v = <strong>1,703,936</strong>. DistilBERT with r = 8 on q_lin and v_lin = <strong>147,456</strong>.</p>
+<div class="src"><span class="inscope">lecture-4 p22–25</span><span class="inscope">contpretrain nb</span><span class="inscope">task-specific-lora nb</span><span class="trap">Common slip: count both A and B</span><span class="drill">Drill A3</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>What do 8-bit/4-bit quantization and QLoRA do?</summary><div class="ans">
+<p>Store weights in fewer bits: fp32 4 bytes, fp16/bf16 2, int8 1, 4-bit 0.5. A 1B model's weights take 4 / 2 / 1 / 0.5 GB. The course loads Llama in
+<strong>8-bit</strong> with <code>BitsAndBytesConfig(load_in_8bit=True)</code>.</p>
+<p><strong>QLoRA</strong>: freeze the base model in <strong>4-bit NF4</strong> (normal-float levels matched to normally distributed weights), add double
+quantization of the scale constants and paged optimizers, and train LoRA adapters in fp16/bf16 on top. Weights are dequantised on the fly in the
+forward pass. Code: <code>BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16,
+bnb_4bit_use_double_quant=True)</code>, then <code>prepare_model_for_kbit_training</code>.</p>
+<div class="src"><span class="inscope">contpretrain nb (8-bit)</span><span class="beyond">4-bit NF4 / QLoRA: beyond</span><span class="drill">Drill A6</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>fp16 vs bf16, and what is mixed precision?</summary><div class="ans">
+<p><strong>fp16</strong>: 5 exponent bits and 10 mantissa bits, max about 65,504. Small gradients underflow, so it needs <strong>loss scaling</strong>
+(<code>GradScaler</code>). <strong>bf16</strong>: 8 exponent bits (the same range as fp32) and 7 mantissa bits. No loss scaling needed, but it needs an
+Ampere-or-newer GPU such as the A100. A Colab T4 doesn't support it, hence <code>fp16=True</code>.</p>
+<p>Mixed precision computes in half precision but keeps fp32 master weights. It halves activation memory and uses tensor cores.</p>
+<div class="src"><span class="inscope">pretraining-gpt bf16/tf32 notes</span><span class="beyond">Bit layouts: beyond</span></div></div></details>
+
+<details class="q"><summary><span class="star">★</span>Out of GPU memory: what are your options?</summary><div class="ans">
+<ul>
+  <li><strong>Gradient accumulation</strong>: same effective batch, smaller micro-batches, lower peak activation memory.</li>
+  <li><strong>Gradient checkpointing</strong>: store fewer activations and recompute them in the backward pass. About 30% slower, much less memory.</li>
+  <li>Mixed precision.</li>
+  <li><strong>Quantization</strong>.</li>
+  <li><strong>LoRA</strong>: fewer trainable parameters, so far fewer optimizer states.</li>
+  <li>Shorter sequences or a smaller batch.</li>
+</ul>
+<p>A bigger vocabulary does <em>not</em> help. Training in fp32 with Adam ≈ 16 bytes per parameter (weights 4 + gradients 4 + Adam m and v 8).</p>
+<div class="src"><span class="inscope">lecture-4 p22–25</span><span class="inscope">L19</span><span class="trap">Common slip: accumulation lowers peak memory</span></div></div></details>
+
+<details class="q"><summary>"Checkpointing": which meaning?</summary><div class="ans">
+<p>Answer both. <strong>Saving checkpoints</strong>: <code>save_strategy</code>/<code>save_steps</code>, <code>save_total_limit</code>,
+<code>trainer.train(resume_from_checkpoint=True)</code>. You can save a model and reload it in a later notebook with training commented out; NPPE-1 ruled
+that allowed. <strong>Gradient checkpointing</strong>: <code>model.gradient_checkpointing_enable()</code> trades compute for memory.</p>
+<div class="src"><span class="inscope">NPPE-1 rulings</span><span class="inscope">lecture-4 p22–25</span></div></div></details>
+
+<h3>T7 · Adapting LLMs beyond fine-tuning</h3>
+
+<details class="q"><summary><span class="star">★</span>Prompting vs instruction tuning vs RLHF?</summary><div class="ans">
+<ul>
+  <li><strong>Prompting</strong> (zero- or few-shot): no gradient updates; you put the task and examples in the input.</li>
+  <li><strong>Instruction tuning</strong>: supervised fine-tuning on (instruction, response) pairs. Still next-token loss, usually only on the response tokens.
+      It teaches the model to follow instructions on unseen tasks.</li>
+  <li><strong>RLHF</strong>: (1) SFT, (2) train a <strong>reward model</strong> on human rankings of outputs, (3) optimise the policy with <strong>PPO</strong> against
+      that reward, with a KL penalty that keeps it close to the SFT model. The goal is helpful and harmless.</li>
+</ul>
+<div class="src"><span class="inscope">lecture-4 p17–21</span></div></div></details>
+
+<details class="q"><summary>What are emergent abilities, and how does scale matter?</summary><div class="ans">
+<p>Some abilities (few-shot reasoning, following instructions) appear only above a certain model size. That is the jump from GPT-2 (1.5B) to GPT-3
+(175B), where prompting alone starts to work. Larger models plus more data give predictably lower loss.</p>
+<div class="src"><span class="inscope">lecture-4 p12–16</span></div></div></details>
+
+<details class="q"><summary>Which adaptation strategy would you pick?</summary><div class="ans">
+<ul>
+  <li>Lots of unlabelled domain text plus a few Q&amp;A pairs → continued pre-training, then instruction tuning.</li>
+  <li>Little labelled data and little compute → few-shot prompting or LoRA, not full fine-tuning.</li>
+  <li>Human preference rankings → RLHF.</li>
+  <li>Classification with thousands of labelled examples → an encoder + LoRA + a trained head (what you did in NPPE-1).</li>
+</ul>
+<div class="src"><span class="inscope">formula sheet T13 (past papers)</span><span class="inscope">NPPE-1</span></div></div></details>
+</section>
+
+<!-- ============================== BEYOND LIST ============================== -->
+<section id="beyond">
+<h2>Everything marked "Beyond the course", in one place</h2>
+<p>The rubric names these, but none of the five sources covers them. If the examiner asks, give the 2-line version below, then link it to something
+the course <em>did</em> cover.</p>
+<div class="wrap"><table>
+<tr><th>Topic</th><th>2-line answer</th><th>Bridge to the course</th></tr>
+<tr><td>DenseNet</td><td>Each layer gets the concatenation of all earlier maps in its block; transition layers shrink. Feature reuse, few parameters.</td><td>ResNet adds; DenseNet concatenates</td></tr>
+<tr><td>ViT</td><td>16×16 patches → tokens + [CLS] + position embeddings → Transformer encoder. Global attention, weak inductive bias, needs big data.</td><td>Same encoder as BERT (Text week 3)</td></tr>
+<tr><td>Weighted CE / focal loss</td><td>w_c = N/(K·n_c); FL = −α(1 − p)^γ log p down-weights easy examples (γ = 2).</td><td>Macro-F1 in NPPE-1; YOLO's λ_noobj</td></tr>
+<tr><td>Pix2Pix</td><td>Conditional GAN: U-Net generator + PatchGAN discriminator, loss cGAN + 100·L1.</td><td>U-Net in depth week 11</td></tr>
+<tr><td>MFCC</td><td>DCT of log-mel, keep 13 (+ Δ, ΔΔ).</td><td>Log-mel in Whisper / SpeechT5</td></tr>
+<tr><td>VAD methods</td><td>Energy + zero-crossing rate, or neural (Silero, pyannote).</td><td>Whisper segments act as VAD in week 6</td></tr>
+<tr><td>NER</td><td>BIO tags, first sub-token labelled, others −100, seqeval F1.</td><td>−100 in collators</td></tr>
+<tr><td>QLoRA 4-bit</td><td>NF4 frozen base + double quantization + paged optimizers + LoRA in fp16/bf16.</td><td>8-bit in the ContPreTrain notebook</td></tr>
+<tr><td>DER</td><td>(missed + false alarm + confusion) / speech time.</td><td>WER is the ASR analogue</td></tr>
+</table></div>
+</section>
+
+<!-- ============================== LAST HOUR ============================== -->
+<section id="last">
+<h2>The last hour before the viva: numbers to have on the tip of your tongue</h2>
+<div class="wrap"><table>
+<tr><th>Vision</th><th>Speech</th><th>Text</th></tr>
+<tr><td>
+out = ⌊(W − K + 2P)/S⌋ + 1<br>
+AlexNet conv1 → 55×55×96<br>
+VGG 138M params, 96 MB/image<br>
+Inception naive 854M ops; bottleneck 271M (slide says 358M)<br>
+GoogLeNet 5M params, 6.7%<br>
+ResNet 152 layers, 3.57%<br>
+YOLO 7×7×30, λ_coord 5, λ_noobj 0.5<br>
+Faster R-CNN 198 ms, 69.9 mAP<br>
+IoU (0,0,4,4) vs (2,2,6,6) = 1/7<br>
+num_classes = 2 (wheat + background)
+</td><td>
+16 kHz; Nyquist 8 kHz<br>
+25 ms window, 10 ms hop, 80 mels<br>
+wav2vec2: 20 ms frames, 768-d<br>
+W5 CNN 6,391,043 params<br>
+ECAPA 192-d; x-vector 512-d<br>
+Whisper 680k h, 80 × 3000<br>
+WER = (S + D + I)/N, example 2/7<br>
+−100 count example: 9<br>
+W7: bs 8, 7 ep, lr 1e-4, warmup 1000<br>
+W8: 8 × 4 = 32, max_steps 1000, reduction 2
+</td><td>
+softmax(QKᵀ/√d_k)V; 4d² per layer<br>
+GPT-1 116,461,056<br>
+MLM 15% → 80/10/10<br>
+WordPiece f(ab)/(f(a)f(b))<br>
+LoRA r(d_in + d_out); r 16, α 32<br>
+Llama-3.2-1B LoRA 1,703,936<br>
+fp32 + Adam 16 B/param<br>
+fp16 needs loss scaling; T4 has no bf16<br>
+effective batch = bs × accumulation × GPUs<br>
+max_length counts [CLS] and [SEP]
+</td></tr>
+</table></div>
+</section>
+
+<footer>Built for the December 2026 viva. Numbers checked against the slide images and notebook cells. The arithmetic
+(Inception ops, CNN parameter counts, wav2vec2 frames, focal loss values) was recomputed with a script. Ticks are stored in this browser's localStorage.</footer>
+</main>
+<script>
+(function () {
+  const KEY = "dlp-viva-theory-known-v1";
+  let known = {};
+  try { known = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { known = {}; }
+  const qs = Array.from(document.querySelectorAll("details.q"));
+  qs.forEach((d, i) => {
+    const sec = d.closest("section");
+    const id = (sec ? sec.id : "x") + "-" + i;
+    d.dataset.qid = id;
+    let src = d.querySelector(".src");
+    if (!src) { src = document.createElement("div"); src.className = "src"; d.querySelector(".ans").appendChild(src); }
+    const lab = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !!known[id];
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" I can say this"));
+    src.appendChild(lab);
+    if (known[id]) d.classList.add("known");
+    cb.addEventListener("change", () => {
+      if (cb.checked) { known[id] = 1; d.classList.add("known"); } else { delete known[id]; d.classList.remove("known"); }
+      try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {}
+      update();
+    });
+  });
+  function update() {
+    const n = qs.length, k = qs.filter(d => d.classList.contains("known")).length;
+    const stars = qs.filter(d => d.querySelector(".star")).length;
+    document.getElementById("count").textContent = k + " / " + n + " known · " + stars + " ★";
+  }
+  document.getElementById("openAll").onclick = () => qs.forEach(d => d.open = true);
+  document.getElementById("closeAll").onclick = () => qs.forEach(d => d.open = false);
+  const hk = document.getElementById("hideKnown");
+  hk.onchange = () => document.body.classList.toggle("hide-known", hk.checked);
+  update();
+})();
+</script>
+<a href="../" aria-label="All course pages" style="position:fixed;right:14px;bottom:10px;z-index:9999;padding:6px 11px;border-radius:8px;background:#0a7069;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← All pages</a>
+</body>
+</html>

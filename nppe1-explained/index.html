@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPPE-1 explained from zero</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --surface-2:#f6f7f9; --surface-3:#eceef2; --line:#dcdfe5;
+  --ink:#191919; --ink-2:#555b66; --ink-3:#8a909b;
+  --accent:#257de0; --accent-soft:#e7f1fd;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --base-1:#c9ced6; --base-2:#9aa1ad;
+  --good:#0a7d2c; --good-soft:#e6f4ea; --warn:#9a5b00; --warn-soft:#fdf2e0; --bad:#c02f30; --bad-soft:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --surface:#191919; --surface-2:#222326; --surface-3:#2c2e33; --line:#3a3d44;
+    --ink:#efefef; --ink-2:#b4b8c0; --ink-3:#8a909b;
+    --accent:#338ced; --accent-soft:#1d2a3a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --base-1:#4a4e57; --base-2:#6d727d;
+    --good:#4cc46e; --good-soft:#1c2b20; --warn:#e3a33a; --warn-soft:#2e2615; --bad:#eb6263; --bad-soft:#331d1d;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+pre{font:13px/1.5 Consolas,"Cascadia Mono",monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:8px 0}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1290px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line);font-size:14px}
+nav.toc b{display:block;margin-bottom:8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 8px;border-radius:6px;line-height:1.35}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.toc .grp{margin:12px 0 4px 8px;font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+main{padding:0 40px 120px;max-width:990px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}main{padding:0 16px 80px}}
+h1{font-size:34px;line-height:1.2;margin:26px 0 6px}
+h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+h3{font-size:17px;margin:22px 0 6px}
+section{padding:34px 0 30px;border-bottom:1px solid var(--line)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.lede{font-size:17px;color:var(--ink-2);margin:6px 0 14px}
+.one{background:var(--accent-soft);border-left:4px solid var(--accent);padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0}
+.one b:first-child{color:var(--accent)}
+.doubt{background:var(--warn-soft);border-left:4px solid var(--warn);padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0}
+.doubt>b:first-child{color:var(--warn)}
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.src::before{content:"Source: ";color:var(--ink-3)}
+.chip.ill,.chip.toy{border-color:var(--warn);color:var(--warn)}
+.chip.real{border-color:var(--good);color:var(--good)}
+details.check{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details.check summary{cursor:pointer;font-weight:600}
+details.check summary::before{content:"Check yourself: ";color:var(--accent)}
+details.check div{margin-top:8px;color:var(--ink-2)}
+details.qa{border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:8px 0;background:var(--surface-2)}
+details.qa summary{cursor:pointer;font-weight:600}
+details.qa div{margin-top:8px;color:var(--ink-2)}
+button{font:inherit;font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{background:var(--surface-2)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+label.ctl{font-size:14px;color:var(--ink-2);margin-right:10px;white-space:nowrap}
+input[type=range]{vertical-align:middle}
+.muted{color:var(--ink-2)} .small{font-size:13.5px}
+.out{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+table{border-collapse:collapse;font-size:14px;margin:6px 0}
+table.full{width:100%}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-2);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.heat{border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.heat td,.heat th{border:none;padding:0;text-align:center;min-width:38px;height:26px;border-radius:4px;vertical-align:middle}
+.heat th{color:var(--ink-3);font-weight:500;cursor:pointer}
+.heat th.corner{cursor:default;font-size:11px;text-align:right;padding-right:6px;min-width:96px;line-height:1.2}
+.heat th.on{color:var(--accent);font-weight:700}
+.heat td{cursor:pointer;color:var(--ink)}
+.heat td.inrow{box-shadow:inset 0 0 0 2px var(--s1)}
+.heat td.incol{box-shadow:inset 0 0 0 2px var(--s2)}
+.heat td.tp{box-shadow:inset 0 0 0 3px var(--ink)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .step{flex:1 1 120px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;cursor:pointer}
+.flow .step:hover{border-color:var(--accent)}
+.flow .step b{display:block;font-size:14px}
+.flow .arr{align-self:center;color:var(--ink-3)}
+.flow .step.new{border-color:var(--warn);background:var(--warn-soft)}
+.flow .step.lora{border-color:var(--good);background:var(--good-soft)}
+.tk{display:inline-block;min-width:30px;text-align:center;font-size:11.5px;padding:0 5px;border-radius:999px;background:var(--surface-3);color:var(--ink-2);margin-right:4px;font-variant-numeric:tabular-nums}
+ol.ex{padding-left:28px;margin:6px 0;font-size:14.5px}
+ol.ex li{margin:3px 0}
+.pc{display:inline-block;padding:2px 6px;margin:2px;border-radius:5px;background:var(--surface-3);font:13px Consolas,monospace}
+.pc.cont{background:var(--accent-soft);color:var(--accent);outline:1px solid var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.seq{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:8px;border:1px dashed var(--line);border-radius:8px;margin:8px 0}
+.seq span{font:13px Consolas,monospace;padding:4px 8px;border-radius:6px;background:var(--good-soft);border:1px solid var(--good)}
+.puz button{margin:3px;font-family:Consolas,monospace;font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--ink-2)}
+.mono{font-family:Consolas,monospace;font-size:13px}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}.warnc{color:var(--warn)}
+.blur{filter:blur(5px);cursor:pointer;transition:filter .2s}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--surface);font-size:13px;padding:7px 10px;border-radius:6px;max-width:340px;display:none;line-height:1.45}
+svg text{fill:var(--ink-2);font-size:12.5px}
+svg .lbl{fill:var(--ink);font-size:13px;font-weight:600}
+svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+svg .axis{stroke:var(--ink-3)}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <b>NPPE-1 explained</b>
+  <a href="#start">0. Start here</a>
+  <div class="grp">The problem</div>
+  <a href="#task">1. The task</a>
+  <a href="#metric">2. The metric: macro-F1</a>
+  <a href="#long">3. Too long to read at once</a>
+  <a href="#windows">4. Windows</a>
+  <div class="grp">The model</div>
+  <a href="#batch">5. Tokens and batches</a>
+  <a href="#encoder">6. Inside the encoder</a>
+  <a href="#lora">7. LoRA + a trained head</a>
+  <div class="grp">Training</div>
+  <a href="#step">8. One training step</a>
+  <a href="#lr">9. The time-driven schedule</a>
+  <a href="#loss">10. The loss</a>
+  <div class="grp">Validation and the final answer</div>
+  <a href="#oof">11. Out-of-fold validation</a>
+  <a href="#ensemble">12. Two families, one ensemble</a>
+  <a href="#kd">13. Distillation and the leak</a>
+  <a href="#errors">14. Error analysis: label 7</a>
+  <a href="#notebooks">15. Which notebook, which number</a>
+  <a href="#say">16. Say it yourself</a>
+</nav>
+<main>
+
+<!-- ======================================================== 0 -->
+<section id="start">
+  <div class="kicker">Start here</div>
+  <h1>NPPE-1 explained from zero</h1>
+  <p class="lede">Long research-paper excerpts, 11 classes, six small encoders with LoRA, and a two-stage recipe that runs on one T4 in
+  7.9 hours. This page explains <i>why</i> each piece exists, with demos built from your own run's numbers. Read it before
+  author notes; the notes then become a script you already understand.</p>
+  <p class="small muted">Labels: <span class="chip real">real</span> = your data or your run's logs;
+  <span class="chip toy">toy numbers</span> = small made-up inputs with exact maths; <span class="chip ill">illustrative</span> = invented values that show an idea.
+  Unlabelled numbers come from the notebook <code>nppe1-final-t4</code>, its logs, or your write-up.</p>
+
+  <h3>The whole pipeline (click a box to jump)</h3>
+  <div class="flow">
+    <div class="step" data-go="task"><b>10,000 excerpts</b>11 balanced labels</div><span class="arr">→</span>
+    <div class="step" data-go="windows"><b>Windows</b>a random window in training, up to 4 at test</div><span class="arr">→</span>
+    <div class="step" data-go="lora"><b>6 encoders + LoRA</b>r 16 on every linear layer, head trained in full</div><span class="arr">→</span>
+    <div class="step" data-go="oof"><b>Stage 1: 6 teachers</b>3 folds → out-of-fold 0.8095</div><span class="arr">→</span>
+    <div class="step" data-go="kd"><b>Stage 2: 6 students</b>target = ½ label + ½ teachers</div><span class="arr">→</span>
+    <div class="step" data-go="ensemble"><b>Family-balanced average</b>→ submission.csv</div>
+  </div>
+
+  <h3>The numbers card (never mix these up)</h3>
+  <table class="full">
+    <tr><th>Number</th><th>What it measures</th><th class="n">Value</th></tr>
+    <tr><td><b>Validation</b></td><td>stage-1 teachers, out-of-fold macro-F1 on all 10,000 training documents (each scored only by models that never trained on it)</td><td class="n"><b>0.8095</b></td></tr>
+    <tr><td>Student check scores</td><td>each student's 20% check split. <span class="warnc">Leaky, diagnostic only</span> (chapter 13)</td><td class="n">0.806–0.828</td></tr>
+    <tr><td>Public score</td><td>the students' ensemble on the public part of the 3,300 test documents</td><td class="n">0.81566</td></tr>
+    <tr><td><b>Private score</b></td><td>the same file on the private part (what counts)</td><td class="n"><b>0.84598</b></td></tr>
+    <tr><td>Run time</td><td>the whole notebook, one T4, one session</td><td class="n">7.92 h</td></tr>
+  </table>
+  <p class="small muted">One "point" = 0.01 macro-F1. Two runs of one setup with the same seed scored 0.8156 and 0.8096, so gaps under about 0.6 points are noise.</p>
+</section>
+
+<!-- ======================================================== 1 TASK -->
+<section id="task">
+  <div class="kicker">1 · The problem</div>
+  <h2>The task: one label for one long excerpt</h2>
+  <p class="lede">Before any model: what goes in, what comes out, and what is scored.</p>
+  <div class="grid3">
+    <div class="card"><b>In</b><br>one excerpt of a research paper: a median of 826 words, 38 sentences, about 1,200 tokens.</div>
+    <div class="card"><b>Out</b><br>one label from 0 to 10. The labels have <b>no names</b>: the model learns what each one means from examples alone.</div>
+    <div class="card"><b>Scored by</b><br><b>macro-F1</b> over the 3,300 test documents (split into a public and a private part).</div>
+  </div>
+  <h3>Read a real training document <span class="chip real">real</span></h3>
+  <div class="card">
+    <div class="small muted" id="exMeta"></div>
+    <ol class="ex" id="exList"></ol>
+    <button id="exMore"></button>
+    <p class="small">Look at what an "excerpt" really is: paragraph sentences, figure-caption fragments ("0 100 200 300 …") and table cells
+    (one "sentence" is 209 tokens of numbers) are mixed together, and the text starts mid-argument. The sentence order is not reliable.
+    That observation drives two design choices later: shuffling sentences is safe (chapter 4), and no single window is guaranteed to hold "the" evidence.</p>
+  </div>
+  <h3>The 11 classes are balanced <span class="chip real">real</span></h3>
+  <div id="clsBars"></div>
+  <p class="small muted">907 to 910 documents per label. So there is no need for class weights or resampling, and accuracy and macro-F1 come out almost equal (chapter 2).</p>
+  <h3>The rules that shape everything</h3>
+  <table class="full">
+    <tr><th>Rule</th><th>Consequence in the design</th></tr>
+    <tr><td>Encoder-only Transformers, about 200M parameters at most; no generative LLMs</td><td>base-size encoders of 109.9M and 149.6M parameters</td></tr>
+    <tr><td>Fine-tune with PEFT; predictions from a model you trained</td><td>LoRA + a trained classification head</td></tr>
+    <tr><td>No label recovery (no looking up where a text came from)</td><td>the text is the only input; the labels stay anonymous</td></tr>
+    <tr><td>The final pipeline must be reproducible in one free Kaggle session on a single T4</td><td>time budgets per model, 12 models in 7.9 h, fp16</td></tr>
+  </table>
+  <div class="doubt"><b>Same trap as NPPE-2's "restoration, not removal".</b> Get the target right first. Here the target is a category for the whole
+  document, not a summary or keywords, and the score treats all 11 categories as equally important. Every later choice serves that.</div>
+  <span class="chip src">notebook cells 4–5</span><span class="chip src">author run notes</span><span class="chip src">author notes</span>
+  <details class="check"><summary>The examiner asks "what is label 7 about?". What do you answer?</summary>
+  <div>You don't know, and you didn't need to: the labels are anonymous and the no-label-recovery rule forbids finding out. You can say what the model
+  <i>confuses</i> it with (labels 6, 5 and 4, chapter 14), which suggests the topics overlap.</div></details>
+</section>
+
+<!-- ======================================================== 2 METRIC -->
+<section id="metric">
+  <div class="kicker">2 · The problem</div>
+  <h2>The metric: macro-F1, on your own confusion matrix</h2>
+  <p class="lede">Macro-F1 asks, for every class separately, "how well do you find this class, and how often are you right when you name it?",
+  then averages the 11 answers with equal weight.</p>
+  <div class="one"><b>For one class k:</b> precision P = TP / (TP + FP) (read down its <b>column</b>), recall R = TP / (TP + FN) (read along its <b>row</b>),
+  F1 = 2PR / (P + R). <b>Macro-F1</b> = the plain mean of the 11 F1 values. Accuracy = the diagonal ÷ all documents.</div>
+  <p>Below is the real out-of-fold confusion matrix of your stage-1 teachers (all 10,000 training documents). Rows are the true label,
+  columns the predicted one. Click a label to compute its F1. <span class="chip real">real</span></p>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+      <div style="flex:0 1 auto;max-width:100%;overflow-x:auto"><div id="cmTable"></div>
+        <div class="legend"><span><i style="box-shadow:inset 0 0 0 2px var(--s1)"></i>its row: true label k (TP + FN)</span><span><i style="box-shadow:inset 0 0 0 2px var(--s2)"></i>its column: predicted k (TP + FP)</span></div></div>
+      <div id="cmCalc" style="flex:1 1 260px;min-width:240px"></div>
+    </div>
+    <div id="cmBars"></div>
+  </div>
+  <h3>What if label 7 were as good as the others?</h3>
+  <div class="card">
+    <label class="ctl">Label 7's F1: <b id="wiV">0.611</b> <input type="range" id="wi" min="0.4" max="0.95" step="0.01" value="0.611"></label>
+    <div id="wiOut" class="small"></div>
+  </div>
+  <h3>Why not just accuracy? A toy with imbalanced classes <span class="chip toy">toy numbers</span></h3>
+  <p class="small">Your classes are balanced, so accuracy and macro-F1 almost agree (0.8116 vs 0.8095). With imbalance they come apart.
+  Class A has 90 documents, B and C have 5 each.</p>
+  <div class="card">
+    <button class="imb on" data-i="0">always predict A</button> <button class="imb" data-i="1">a model that finds B and C</button> <button class="imb" data-i="2">perfect</button>
+    <div id="imbOut" style="margin-top:8px"></div>
+  </div>
+  <span class="chip src">notebook cell 16 (<code>f1_score(average="macro")</code>)</span><span class="chip src">Exam trap: Q309</span>
+  <details class="check"><summary>Label 4 has F1 0.910, label 7 has 0.611. You can raise one of them by 0.05. Which raises macro-F1 more?</summary>
+  <div>Neither: each class is 1/11 of the mean, so +0.05 on any class adds 0.05 / 11 ≈ 0.0045. (It is usually <i>easier</i> to gain on the weak class, but the reward is the same.)</div></details>
+  <details class="check"><summary>For label 7: column total 768, row total 908, diagonal 512. Compute P, R and F1.</summary>
+  <div>P = 512 / 768 = 0.667; R = 512 / 908 = 0.564; F1 = 2 × 0.667 × 0.564 / (0.667 + 0.564) = 0.611.</div></details>
+</section>
+
+<!-- ======================================================== 3 LONG -->
+<section id="long">
+  <div class="kicker">3 · The problem</div>
+  <h2>The documents are longer than the model can read at once</h2>
+  <p class="lede">An encoder reads a fixed maximum number of tokens. Almost every document here is longer than that.</p>
+  <div class="card">
+    <button class="tkz on" data-t="sci">SciBERT WordPiece (512-token models)</button> <button class="tkz" data-t="mod">ModernBERT BPE (1,024-token models)</button>
+    <div id="lenHist"></div>
+    <div class="legend"><span><i style="background:var(--s3)"></i>fits in one window</span><span><i style="background:var(--s1)"></i>needs 2 to 4 windows</span><span><i style="background:var(--bad)"></i>longer than 4 windows</span></div>
+    <div id="lenStats"></div>
+  </div>
+  <p class="small muted">Token counts of all 10,000 training documents, computed sentence by sentence with each family's own tokenizer, as
+  <code>train.py</code> does. <span class="chip real">real</span> The ModernBERT percentiles match the training log exactly (1,243 / 1,623 / 1,768 / 2,174 / 7,055).</p>
+  <h3>Why is there a limit at all?</h3>
+  <div class="grid2">
+    <div class="card"><b>BERT-family (SciBERT, SPECTER, SciNCL)</b><br>Positions are a learned table with <b>512 rows</b>. Token 513 has no position
+    vector, so the model simply cannot take it. 512 = 510 text tokens + [CLS] + [SEP].</div>
+    <div class="card"><b>ModernBERT-family (gte, granite)</b><br>Rotary positions, pretrained up to 8,192 tokens. The limit here is
+    <b>cost</b>: self-attention compares every token with every other one, so its work grows with T². You chose 1,024.</div>
+  </div>
+  <div class="card">
+    <b>Attention cost relative to 512 tokens</b> <span class="small muted">(the attention part only; the feed-forward part grows linearly)</span>
+    <div id="costBars"></div>
+    <p class="small">The evidence that 1,024 was the right trade: at 1,536 tokens gte scored 0.806 against about 0.815 at 1,024, because fewer documents
+    fit into the same time budget.</p>
+  </div>
+  <div class="doubt"><b>The same question you asked about Whisper's 30 seconds.</b> Whisper's input is fixed, so short clips are <i>padded</i> up to 30 s.
+  Here the input is fixed too, but the documents are <i>too long</i>, so they must be cut. What you do with the part that doesn't fit is the main design question of NPPE-1.</div>
+  <span class="chip src">notebook cell 5</span><span class="chip src">write-up §5.6</span><span class="chip src">lecture-3 p29–31 (attention)</span>
+  <details class="check"><summary>A 1,240-token document goes into SciBERT with <code>truncation=True, max_length=512</code>. How many of its tokens does the model see?</summary>
+  <div>510. <code>max_length</code> counts the two special tokens, so 512 − 2 = 510 text tokens; the other 730 (59%) are thrown away.</div></details>
+</section>
+
+<!-- ======================================================== 4 WINDOWS -->
+<section id="windows">
+  <div class="kicker">4 · The problem</div>
+  <h2>Windows: read a different part every time, and several parts at test time</h2>
+  <p class="lede">Training sees <b>one random window</b> per document, fresh every time the document comes round. Prediction reads
+  <b>up to four evenly spaced windows</b> and averages their probabilities. Together this "uses the whole document" without a longer model.</p>
+  <h3>A. The training view (<code>train_crop</code>) on the real document from chapter 1 <span class="chip real">real</span></h3>
+  <div class="card">
+    <button id="tvDraw">draw a training view</button> <button id="tvDraw20">draw 20 more</button> <button id="tvReset">reset</button>
+    <div id="tvText" class="small" style="margin-top:6px"></div>
+    <div id="tvSvg"></div>
+    <div class="small muted">Below: how often each sentence (original order) has been inside the window so far.</div>
+    <div id="tvCov"></div>
+  </div>
+  <ol class="small">
+    <li><b>Coin flip:</b> with probability 0.5 the sentences are shuffled. The order is unreliable anyway (chapter 1), so a shuffled document is still a valid example, and the model can't lean on position.</li>
+    <li><b>Random window:</b> if the document is longer than L = max_len − 2 (510 here), take L consecutive tokens starting at a random place from 0 to n − L.</li>
+    <li>A SciBERT teacher gets through about 7.4 epochs in its 25 minutes, so it sees about 7 different windows of every document.</li>
+  </ol>
+  <h3>B. The inference view (<code>eval_windows</code>)</h3>
+  <div class="card">
+    <label class="ctl">Document length n = <b id="ivNv">1240</b> tokens <input type="range" id="ivN" min="300" max="6000" step="10" value="1240" style="width:260px"></label>
+    <button class="ivl on" data-l="510">L = 510 (SciBERT)</button> <button class="ivl" data-l="1022">L = 1,022 (ModernBERT)</button>
+    <div id="ivSvg"></div>
+    <div id="ivText" class="small"></div>
+  </div>
+  <div class="one"><b>The rule:</b> k = min(4, ⌈n / L⌉) windows, starting at <code>np.linspace(0, n − L, k).round()</code>. The first window starts at the
+  beginning and the last one ends exactly at the end; the ones in between are spread evenly, overlapping when needed.</div>
+  <div class="doubt"><b>The same worry as "what if the filler was deleted in several gaps?"</b> Here: what if the decisive sentence sits where no window looks?
+  Four windows cover 4 × L tokens, so a document is fully read whenever n ≤ 4L. That is <b id="cov1"></b> of SciBERT documents (n ≤ 2,040) and
+  <b id="cov2"></b> of ModernBERT documents (n ≤ 4,088). The rest (about <b id="covN"></b> documents) lose a middle part, but they are still read
+  2,040 tokens deep by one family and further by the other. Drag the slider above 2,040 to see the red gaps appear.</div>
+  <h3>C. From window probabilities to one answer <span class="chip ill">illustrative</span></h3>
+  <div class="card">
+    <div id="avgBox"></div>
+    <p class="small">A window that happens to hold little evidence gives a flat, unsure answer; averaging lets the windows with evidence outvote it.
+    Your code averages the window <b>probabilities</b> (arithmetic mean). The geometric mean was tried and was within noise.</p>
+  </div>
+  <h3>D. Did it matter? <span class="chip real">real</span></h3>
+  <div id="winDots"></div>
+  <p class="small muted">SPECTER2, 20 training minutes each, fold 0 held out. Windows gained 2.6 points, the largest effect in the project.</p>
+  <span class="chip src">notebook cell 11 (<code>train_crop</code>, <code>eval_windows</code>, <code>predict</code>)</span><span class="chip src">author notes</span>
+  <details class="check"><summary>n = 1,240, L = 510. How many windows, and where does each start?</summary>
+  <div>⌈1,240 / 510⌉ = 3 windows at linspace(0, 730, 3) = 0, 365, 730. Each overlaps the next by 510 − 365 = 145 tokens, and together they cover everything. Set the slider to check.</div></details>
+  <details class="check"><summary>Why is shuffling sentences safe here, but would be harmful for a novel?</summary>
+  <div>Here the order is already unreliable and the label belongs to the whole excerpt, so order carries little signal; a shuffled copy is a new, valid example.
+  In a story the order <i>is</i> the meaning, so shuffling would destroy information.</div></details>
+</section>
+
+<!-- ======================================================== 5 BATCH -->
+<section id="batch">
+  <div class="kicker">5 · The model</div>
+  <h2>Tokens and batches</h2>
+  <h3>Two tokenizers, two ways of marking word pieces <span class="chip real">real</span></h3>
+  <p>Each family has its own tokenizer, so the same sentence becomes different tokens. Pick a sentence from the chapter-1 document:</p>
+  <div class="card">
+    <div id="pcBtns"></div>
+    <div id="pcOut"></div>
+  </div>
+  <div class="one"><b>Remember the markers.</b> WordPiece (SciBERT) marks a piece that <i>continues</i> a word with <code>##</code> and lower-cases everything.
+  Byte-level BPE (ModernBERT) marks a piece that <i>starts</i> a new word with <code>Ġ</code> (the space before it) and keeps case.
+  A curly apostrophe shows up as <code>âĢĻ</code> in BPE: its three UTF-8 bytes printed as characters.</div>
+  <h3>Building a batch (<code>collate</code>)</h3>
+  <p>Every window gets <code>[CLS]</code> in front and <code>[SEP]</code> at the end (added by hand, because the windows were cut from token lists made
+  without special tokens). Windows are padded to the longest one in the batch, and <code>attention_mask</code> marks the real tokens.</p>
+  <div class="card">
+    <button class="cb on" data-c="0">SciBERT training batch</button> <button class="cb" data-c="1">1,024 family, mixed lengths</button> <button class="cb" data-c="2">1,024 family, grouped by length</button>
+    <div id="cbSvg"></div>
+    <div id="cbText" class="small"></div>
+  </div>
+  <p class="small">The batch is limited to <b>8,192 padded tokens</b> (and 32 windows): that is 16 windows of 512 or 8 windows of 1,024. Grouping
+  documents of similar length (<code>make_batches</code>) keeps padding small. Real fact: 99.98% of documents are longer than 510 SciBERT tokens, so
+  SciBERT training windows are almost all exactly 510 tokens and need no padding at all; for the 1,024 family, 18.5% of documents fit into one window.</p>
+  <table class="full">
+    <tr><th></th><th>attention_mask</th><th>labels</th></tr>
+    <tr><td><b>Here (classification)</b></td><td>0 on [PAD], so no token attends to padding</td><td>one integer per document; nothing is padded, so no −100 is needed</td></tr>
+    <tr><td>Week 7 CTC / GPT collators</td><td>the same role</td><td>a label <i>sequence</i> per example, padded with −100 so the loss skips the padding</td></tr>
+  </table>
+  <p class="small muted">The two masks never mix: <code>attention_mask</code> only changes attention, −100 only changes the loss (Quiz 1 Q308/Q314/Q320).</p>
+  <span class="chip src">notebook cell 11 (<code>collate</code>, <code>make_batches</code>)</span><span class="chip src">lecture-2 p12–39 (BPE, WordPiece)</span><span class="chip src">week-7 cell 32</span>
+  <details class="check"><summary>Why does <code>collate</code> add [CLS] and [SEP] itself instead of letting the tokenizer add them?</summary>
+  <div>The document was tokenised once without special tokens, then cut into windows. Each <i>window</i> needs its own [CLS] … [SEP]; a tokenizer call on the
+  whole document would put them only at the document's ends.</div></details>
+  <details class="check"><summary>A SciBERT token is <code>##sem</code>. What does the <code>##</code> tell you?</summary>
+  <div>It continues the previous piece without a space: "wu" + "##sem" = "wusem". (Quiz 1 Q313.)</div></details>
+</section>
+
+<!-- ======================================================== 6 ENCODER -->
+<section id="encoder">
+  <div class="kicker">6 · The model</div>
+  <h2>Inside the encoder: everyone sees everyone, and [CLS] speaks for the window</h2>
+  <p class="lede">The attention maths is the same as in the Whisper decoder you studied. Two things differ: there is <b>no causal mask</b>, and the output
+  you use is a single vector, the one at <b>[CLS]</b>.</p>
+  <div class="card">
+    <button class="mmode on" data-m="enc">encoder (bidirectional)</button> <button class="mmode" data-m="dec">decoder (causal)</button>
+    <label class="ctl" style="margin-left:10px"><input type="checkbox" id="mPad" checked> apply attention_mask</label>
+    <div class="grid2" style="margin-top:8px">
+      <div id="mGrid" style="overflow-x:auto"></div>
+      <div id="mRow" class="small"></div>
+    </div>
+  </div>
+  <ul class="small">
+    <li><b>Row = the token asking (query), column = the token being read (key).</b> A blocked cell gets −∞ before the softmax, so its weight is exactly 0. (Quiz 1 Q316.)</li>
+    <li>In the encoder, [CLS] at position 0 reads every real token in every layer. That is why its final vector can summarise the window.</li>
+    <li><code>attention_mask</code> blocks the [PAD] <i>columns</i>. The [PAD] rows are still computed, but their outputs are never used.</li>
+  </ul>
+  <h3>From the [CLS] vector to 11 probabilities</h3>
+  <div class="card">
+    <button class="hfam on" data-f="sci">SciBERT family</button> <button class="hfam" data-f="long">ModernBERT family</button>
+    <div id="headFlow"></div>
+    <div id="headMiss" class="small"></div>
+  </div>
+  <table class="full">
+    <tr><th></th><th>SciBERT, SPECTER, SPECTER2, SciNCL</th><th>gte-modernbert, granite-embedding-r2</th></tr>
+    <tr><td>Layers × width</td><td>12 × 768, 12 heads of 64</td><td>22 × 768, 12 heads of 64</td></tr>
+    <tr><td>Attention weights</td><td>separate query, key, value (768 → 768 each) + output 768 → 768</td><td>one fused <code>Wqkv</code> (768 → 2,304 = 3 × 768) + <code>Wo</code> 768 → 768</td></tr>
+    <tr><td>Feed-forward</td><td>768 → 3,072 → GELU → 768</td><td>GLU: <code>Wi</code> 768 → 2,304, split into two halves of 1,152: GELU(one half) × the other, then <code>Wo</code> 1,152 → 768</td></tr>
+    <tr><td>Positions, window</td><td>learned table, 512</td><td>rotary, used at 1,024</td></tr>
+    <tr><td>Parameters</td><td>109.9M</td><td>149.6M</td></tr>
+  </table>
+  <p class="small">For the step-by-step Q·K·V arithmetic (heads, √d scaling, softmax), open <a href="../nppe2-explained/attention.html#selfattn">the Whisper decoder page, section 3</a>:
+  untick "causal mask" there and you have exactly the encoder's self-attention.</p>
+  <span class="chip src">notebook cell 11 (model + PEFT)</span><span class="chip src">lecture-1 p12; lecture-3 p29–31</span><span class="chip src">task-specific-finetuning (sequence-classification head)</span>
+  <details class="check"><summary>In the grid, the cell in row 2, column 4 is open in the encoder but blocked in the decoder. What does that cell mean?</summary>
+  <div>Token 2 (the query) reading token 4 (a later key). The encoder may look ahead because the whole text is given; the decoder may not, because it is predicting later tokens.</div></details>
+  <details class="check"><summary>Why is [CLS] useful although it carries no word of its own?</summary>
+  <div>It attends to all tokens in every layer, and fine-tuning trains the head on its final vector, so the model learns to gather the window's evidence into it.</div></details>
+</section>
+
+<!-- ======================================================== 7 LORA -->
+<section id="lora">
+  <div class="kicker">7 · The model</div>
+  <h2>LoRA on every linear layer, and a head trained in full</h2>
+  <p class="lede">The pretrained encoder stays frozen. Every linear layer gets a thin trainable pair B·A beside it, and the new classification head is trained completely.</p>
+  <div class="card">
+    <button class="lfam on" data-f="sci">SciBERT family</button> <button class="lfam" data-f="long">ModernBERT family</button>
+    <span class="ctl" style="margin-left:10px">rank r:</span> <span id="rBtns"></span>
+    <div id="loMap" style="margin-top:8px"></div>
+    <div class="legend"><span><i style="background:var(--good)"></i>LoRA adapter (trained)</span><span><i style="background:var(--warn)"></i>trained in full (<code>modules_to_save</code>)</span><span><i style="background:var(--base-2)"></i>frozen</span></div>
+    <div id="loCalc" style="overflow-x:auto"></div>
+  </div>
+  <div class="one"><b>The count you half-missed in Quiz 1 (Q318).</b> A LoRA on a matrix d<sub>in</sub> → d<sub>out</sub> adds A (r × d<sub>in</sub>) <b>and</b> B (d<sub>out</sub> × r):
+  r·(d<sub>in</sub> + d<sub>out</sub>) weights. Example: SciBERT's query at r = 16: 16 × (768 + 768) = 24,576.</div>
+  <h3>Why the head must be trained in full: your own load report <span class="chip real">real</span></h3>
+  <div class="card" id="missBox"></div>
+  <ul class="small">
+    <li><code>TaskType.SEQ_CLS</code> + <code>modules_to_save=head_names</code>: the head is trained in full and saved with the adapter. The course notebook
+    (<code>task-specific-finetuning-lora</code>) uses <code>CAUSAL_LM</code> and leaves the head out, so its new head would stay random; yours fixes that.</li>
+    <li>A LoRA on a random head would make no sense: B·A would be a small correction to a matrix that means nothing yet.</li>
+  </ul>
+  <h3>Was LoRA the right choice, and was r = 16 enough? <span class="chip real">real</span></h3>
+  <div class="grid2"><div id="peftDots"></div><div id="rankDots"></div></div>
+  <div class="doubt"><b>Your question from NPPE-2: "why this r and α?"</b> Here the answer is cleaner than in NPPE-2: only the rank changed between these runs
+  (SPECTER2, 20 minutes). r 4 lost 0.5 points; r 64 was no better than r 16 at four times the adapter size. α = 2r keeps the scale α/r at 2, the
+  course's convention (r 16, α 32, ContPreTrain cell 66). With AdamW, that scale acts like a multiplier on the adapter's learning rate, so keeping it fixed
+  means lr 3e-4 means the same thing at every rank. Dropout 0.1 was held fixed.</div>
+  <span class="chip src">notebook cell 11 (<code>enc_linears</code>, <code>LoraConfig</code>)</span><span class="chip src">ContPreTrain cells 65–66</span><span class="chip src">write-up §3.3, §5.2–5.3</span>
+  <details class="check"><summary>SciBERT family at r = 8: how many trainable parameters?</summary>
+  <div>Per layer 8 × (4 × 1,536 + 2 × 3,840) = 8 × 13,824 = 110,592; × 12 = 1,327,104; plus the head 590,592 + 8,459 = 599,051 → <b>1,926,155</b>. Set r = 8 above to check.</div></details>
+  <details class="check"><summary>Why is the pooler trained in full although it was in the checkpoint (not "MISSING")?</summary>
+  <div>It is part of the head (<code>HEAD = ("classifier", "head", "pooler", "score")</code>): it sits right under the new classifier, and its pretrained job
+  (next-sentence prediction) is not this task, so it is cheap and useful to retrain it fully.</div></details>
+</section>
+
+<!-- ======================================================== 8 STEP -->
+<section id="step">
+  <div class="kicker">8 · Training</div>
+  <h2>One training step, in the right order</h2>
+  <p class="lede">Loop order is a common exam trap. Here the step also has fp16 gradient scaling.
+  Click the eight operations in the order they must run.</p>
+  <div class="card">
+    <div class="small muted">Your sequence:</div>
+    <div class="seq" id="pzSeq"></div>
+    <div class="puz" id="pzBtns"></div>
+    <div id="pzMsg" class="small" style="margin-top:6px"></div>
+    <button id="pzReset" style="margin-top:6px">start again</button>
+  </div>
+  <h3>Why scale the loss? fp16 cannot hold tiny gradients</h3>
+  <div class="card">
+    <label class="ctl">A gradient value g = <b id="fpV"></b> <input type="range" id="fpE" min="-10" max="0.5" step="0.1" value="-8" style="width:280px"></label>
+    <div id="fpOut"></div>
+  </div>
+  <h3>Why unscale <i>before</i> clipping? <span class="chip toy">toy numbers</span></h3>
+  <table class="full">
+    <tr><th></th><th class="n">gradient norm</th><th>what clipping at 1.0 does</th><th class="n">norm used by the step</th></tr>
+    <tr><td>True gradient</td><td class="n">0.5</td><td>nothing (0.5 &lt; 1.0)</td><td class="n">0.5 ✓</td></tr>
+    <tr><td>Scaled by 65,536 (after <code>backward</code>)</td><td class="n">32,768</td><td></td><td></td></tr>
+    <tr><td class="no">clip, then unscale</td><td class="n">32,768</td><td>cut to 1.0, then ÷ 65,536</td><td class="n no">0.0000153</td></tr>
+    <tr><td class="ok">unscale, then clip (your code)</td><td class="n">0.5</td><td>nothing</td><td class="n ok">0.5</td></tr>
+  </table>
+  <p class="small">The T4 has no bf16 support, so fp16 + <code>GradScaler</code> it is. If a scaled gradient overflows (Inf), <code>scaler.step</code> skips that step and <code>scaler.update</code> halves the scale.</p>
+  <span class="chip src">notebook cell 11 (training loop)</span><span class="chip src">Exam trap: loop order (week-5 cell 18)</span>
+  <details class="check"><summary>Your code calls <code>zero_grad</code> just before <code>backward</code>, not at the very start. Is that a bug?</summary>
+  <div>No. Gradients only need to be zeroed before the new ones are added, so any place before <code>backward</code> works (or right after <code>step</code>).
+  The one wrong place is between <code>backward</code> and <code>step</code>: it would wipe the gradients you just computed.</div></details>
+</section>
+
+<!-- ======================================================== 9 LR -->
+<section id="lr">
+  <div class="kicker">9 · Training</div>
+  <h2>The learning-rate schedule, driven by the clock</h2>
+  <p class="lede">The learning rate rises linearly for the first 6% of training, then falls along a cosine curve to zero. "Training" here is measured
+  in <b>progress</b>, and progress follows the time budget, so every model ends exactly when its minutes run out.</p>
+  <div class="one"><b>lr(p) = 3e-4 × p / 0.06</b> while p &lt; 0.06; afterwards <b>lr(p) = 3e-4 × ½ (1 + cos(π (p − 0.06) / 0.94))</b>.
+  Progress p = max(documents seen / (epochs × training documents), training minutes / budget).</div>
+  <div class="card">
+    <label class="ctl">progress p = <b id="lrPv">0.30</b> <input type="range" id="lrP" min="0" max="1" step="0.005" value="0.3" style="width:280px"></label>
+    <div id="lrCalc" class="small"></div>
+    <div id="lrSvg"></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>the formula</span><span><i style="background:var(--s2)"></i>logged lr, 1,024 family</span><span><i style="background:var(--s1)"></i>logged lr, SciBERT family</span></div>
+  </div>
+  <h3>Which clock wins? A gte teacher (40-minute budget, epochs ≤ 8) <span class="chip real">real rates</span></h3>
+  <div class="card">
+    <label class="ctl">training minutes = <b id="pgMv">20</b> <input type="range" id="pgM" min="0" max="40" step="0.5" value="20" style="width:280px"></label>
+    <div id="pgOut"></div>
+  </div>
+  <h3>The loss of all 12 models, by progress <span class="chip real">real</span></h3>
+  <div class="card">
+    <button class="lsr on" data-r="teacher">teachers</button> <button class="lsr" data-r="student">students</button>
+    <div id="lossSvg"></div>
+    <div class="legend"><span><i style="background:var(--s2)"></i>1,024 family</span><span><i style="background:var(--s1)"></i>SciBERT family</span></div>
+  </div>
+  <h3>The learning rate itself was tested <span class="chip real">real</span></h3>
+  <div id="lrDots"></div>
+  <p class="small">An adapter starts at zero and is small, so it needs bigger steps than full fine-tuning (typically 2e-5). 1e-3 diverged after its first evaluation.
+  Why time-based at all: twelve models must fit one 12-hour Kaggle session, and every model of a family gets the same budget.</p>
+  <span class="chip src">notebook cell 11 (<code>lr_scale</code>)</span><span class="chip src">week-7 cell 41 (linear warm-up/decay)</span>
+  <details class="check"><summary>Compute the learning rate at p = 0.03 and at p = 0.53.</summary>
+  <div>p = 0.03 is in the warm-up: 3e-4 × 0.03 / 0.06 = <b>1.5e-4</b>. p = 0.53: (0.53 − 0.06) / 0.94 = 0.5, cos(π/2) = 0, so 3e-4 × ½ × 1 = <b>1.5e-4</b>. Same value, opposite sides of the peak.</div></details>
+  <details class="check"><summary>The gte teacher finished only 3.2 of its 8 epochs. Is that a problem?</summary>
+  <div>No: 8 is only an upper bound. The time share reached 1.0 first, so progress = 1 and the cosine had already brought the learning rate to 0. The schedule completed; it just covered 3.2 epochs.</div></details>
+</section>
+
+<!-- ======================================================== 10 LOSS -->
+<section id="loss">
+  <div class="kicker">10 · Training</div>
+  <h2>The loss: label smoothing, and soft targets for the students</h2>
+  <h3>Label smoothing (teachers)</h3>
+  <div class="card">
+    <label class="ctl">ε = <b id="epsV">0.05</b> <input type="range" id="eps" min="0" max="0.3" step="0.01" value="0.05"></label>
+    <div id="epsOut"></div>
+  </div>
+  <p class="small">The target puts 1 − ε + ε/11 on the true class and ε/11 on each other one. Even a perfect model cannot get the loss below the target's own
+  entropy, about 0.29 at ε = 0.05. Your teachers' held-out loss ends at 0.76 to 0.79, well above that floor, because about one document in five is still wrong, and a wrong answer costs far more than a right one saves.</p>
+  <h3>The student's target: half label, half teachers <span class="chip toy">toy example</span></h3>
+  <div class="card">
+    <div class="small">A label-7 document. The teachers (out-of-fold) gave it q(7) and q(6); the rest of q is spread over the other 9 classes.</div>
+    <label class="ctl">q(7) = <b id="q7v">0.50</b> <input type="range" id="q7" min="0" max="1" step="0.01" value="0.5"></label>
+    <label class="ctl">q(6) = <b id="q6v">0.40</b> <input type="range" id="q6" min="0" max="1" step="0.01" value="0.4"></label>
+    <div id="stOut"></div>
+  </div>
+<pre>target = 0.5 * smoothed_one_hot + 0.5 * q
+loss   = -(target * torch.log_softmax(logits, -1)).sum(1).mean()</pre>
+  <p class="small">The student is told "mostly 7, but it really does look like 6 too", instead of being forced to a hard 7. That is exactly the 5–6–7 confusion of chapter 14.
+  The weight 0.5 was not tuned.</p>
+  <span class="chip src">notebook cell 11 (loss)</span><span class="chip src">notebook cell 19 (teacher probabilities)</span>
+  <details class="check"><summary>With ε = 0.1, what is the target on the true class?</summary>
+  <div>1 − 0.1 + 0.1 / 11 = 0.909; each other class gets 0.0091. Move the slider to check.</div></details>
+</section>
+
+<!-- ======================================================== 11 OOF -->
+<section id="oof">
+  <div class="kicker">11 · Validation</div>
+  <h2>Out-of-fold validation: every document judged by models that never saw it</h2>
+  <p class="lede">The 10,000 training documents are split into 3 folds. Each teacher trains on two folds and predicts the third. Click a fold.</p>
+  <div class="card">
+    <div id="foldGrid" style="overflow-x:auto"></div>
+    <div id="foldText" class="small"></div>
+  </div>
+  <ul class="small">
+    <li><b>Stratified</b>: every fold keeps the class balance (about 303 documents per label per fold), so per-fold macro-F1 is stable.</li>
+    <li><b>The same split for every model</b>: documents sorted by id, then <code>StratifiedKFold(3, shuffle=True, random_state=42)</code>. That is what makes predictions of different models combinable.</li>
+    <li><b>Nothing tuned on it</b>: teachers evaluate once, at the end (no checkpoint chosen on the held-out fold), and the ensemble has no fitted weights.</li>
+  </ul>
+  <div class="grid3">
+    <div class="card"><b>1,024 family</b><br>out-of-fold <b>0.7964</b></div>
+    <div class="card"><b>SciBERT family</b><br>out-of-fold <b>0.8004</b></div>
+    <div class="card"><b>Both averaged</b><br>out-of-fold <b>0.8095</b> = validation</div>
+  </div>
+  <div class="doubt"><b>Your 12 Nov doubt: does a gap between validation and the leaderboard mean overfitting?</b> No. Here they measure different models (teachers vs students) on
+  different documents (training vs test), and 0.6 points is close to the sampling noise of a 3,300-document test set. Overfitting shows as a validation score well <i>above</i> the score on unseen data. Here it is the other way round.</div>
+  <span class="chip src">notebook cells 13 and 16</span><span class="chip src">lecture-1 p14–16 (experimental setup)</span>
+  <details class="check"><summary>The six teachers' own held-out scores are 0.787 to 0.802. Why is the validation score higher (0.8095)?</summary>
+  <div>0.8095 is the <i>ensemble</i>: for every document the two teachers that held it out (one per family) are averaged, and the families make different mistakes (chapter 12).</div></details>
+  <details class="check"><summary>Why 3 folds for teachers but 5 for students?</summary>
+  <div>Time: 6 teachers = one per family per fold, which fits the budget and still gives every document one prediction from each family. Students train on 80% (5 folds), each holding out a different 20%, so together they have seen all the data.</div></details>
+</section>
+
+<!-- ======================================================== 12 ENSEMBLE -->
+<section id="ensemble">
+  <div class="kicker">12 · The final answer</div>
+  <h2>Two families, one ensemble</h2>
+  <h3>The families make different mistakes <span class="chip real">real</span></h3>
+  <p class="small">For each fold, the two teachers that held it out (one per family), document by document:</p>
+  <div id="pairBars"></div>
+  <div class="legend"><span><i style="background:var(--s3)"></i>both right</span><span><i style="background:var(--s2)"></i>only the 1,024 model right</span><span><i style="background:var(--s1)"></i>only the SciBERT model right</span><span><i style="background:var(--base-2)"></i>both wrong</span></div>
+  <p class="small">About 1 document in 10 is got right by exactly one family. Those are the documents an average can rescue, which is why two families beat either alone.</p>
+  <h3>Averaging log-probabilities respects a confident "no" <span class="chip toy">toy numbers</span></h3>
+  <div class="card">
+    <label class="ctl">Model B's probability for class 7 = <b id="gmV">0.01</b> <input type="range" id="gm" min="0.01" max="0.6" step="0.01" value="0.01"></label>
+    <div id="gmOut"></div>
+  </div>
+  <p class="small">Your notebook uses both kinds of average: <b>windows → arithmetic mean of probabilities</b> (<code>predict</code>), <b>models → mean of log-probabilities</b>
+  (cell 20), which is the geometric mean. Geometric averaging of the <i>windows</i> was tried too: within noise.</p>
+  <h3>Weight per family, not per model</h3>
+  <div class="card">
+    <button class="wt on" data-w="fam">per family (your code)</button> <button class="wt" data-w="model">equal per model</button>
+    <div id="wtOut"></div>
+  </div>
+  <div id="ensDots"></div>
+  <p class="small muted">Five-fold out-of-fold scores from development.</p>
+  <span class="chip src">notebook cell 20</span><span class="chip src">write-up §5.5</span>
+  <details class="check"><summary>You add a seventh, SciBERT-family student. What are the weights now?</summary>
+  <div>The SciBERT family still gets ½, now split 5 ways: 1/10 each. The two 1,024 students keep 1/4 each.</div></details>
+</section>
+
+<!-- ======================================================== 13 KD -->
+<section id="kd">
+  <div class="kicker">13 · The final answer</div>
+  <h2>Distillation, and the leak you found and measured</h2>
+  <p class="lede">Stage 2 trains six students on "½ label + ½ teacher probabilities q". It helps each single model a little. Measuring that honestly was the hard part.</p>
+  <div class="card">
+    <button class="kdm on" data-k="flawed">first test</button> <button class="kdm" data-k="clean">leak-free test</button>
+    <div id="kdSvg"></div>
+    <div id="kdText" class="small"></div>
+  </div>
+  <p class="small muted">Schematic: the real folds are random stratified subsets, drawn here as blocks.</p>
+  <div id="kdDots"></div>
+  <ul class="small">
+    <li><b>The mechanism:</b> the student's check documents were in the teachers' training data. The teachers' knowledge of those labels shapes q for the student's
+    training documents, the student learns it, and so it does unfairly well on its check split.</li>
+    <li><b>The size:</b> the first test showed +2.1 points per model; with the leak removed, +0.7 (12 runs, all positive). About two thirds was leakage.
+    For the six-model ensemble: +0.6 on one fold, −0.5 on the other: no measurable gain.</li>
+    <li><b>Why use it anyway:</b> one T4 session fits about six final models, and each is individually stronger this way. A plain ensemble of the same cost would be equally defensible, and your write-up says so.</li>
+    <li><b>The submission is still valid:</b> the leak inflates only the students' check scores. Test documents never enter training.</li>
+  </ul>
+  <span class="chip src">notebook cells 19–20</span><span class="chip src">write-up §5.6</span><span class="chip src">FastSpeech knowledge distillation: speech-part-3 p92</span>
+  <details class="check"><summary>Why does distillation help one model but not the ensemble?</summary>
+  <div>Averaging already removes much of each model's random error, which is roughly what q teaches. Distilled students are also more alike, so averaging them removes less.</div></details>
+</section>
+
+<!-- ======================================================== 14 ERRORS -->
+<section id="errors">
+  <div class="kicker">14 · The final answer</div>
+  <h2>Error analysis: the 5–6–7 knot</h2>
+  <div class="card">
+    <button class="em on" data-e="row">row %</button> <button class="em" data-e="err">errors only</button>
+    <div id="errTable" style="overflow-x:auto;margin-top:6px"></div>
+  </div>
+  <div class="grid2">
+    <div><h3>Where label 7's 908 documents went <span class="chip real">real</span></h3><div id="l7Bars"></div></div>
+    <div><h3>Predicted counts on the 3,300 test documents <span class="chip real">real</span></h3><div id="subBars"></div></div>
+  </div>
+  <ul class="small">
+    <li>Label 7: precision 0.667, recall 0.564, F1 0.611. When the model says 7 it is right two times in three, but it finds only 56% of the real 7s.</li>
+    <li>On test it predicts 7 only 250 times, against about 300 if the test set is balanced like train: the same under-prediction.</li>
+    <li>Tried and rejected: per-class bias terms (0.817) and forcing equal class counts (0.820), against 0.821 for the plain average.</li>
+    <li>Every teacher alone scores 0.58 to 0.63 on label 7, whatever its encoder <span class="chip real">real</span>, so label 7 probably overlaps 5 and 6 in content; it is not one model's bug.</li>
+  </ul>
+  <span class="chip src">notebook cells 16 and 22</span>
+  <details class="check"><summary>Label 7 has P 0.667 and R 0.564. Say what that means in one sentence each.</summary>
+  <div>Precision: of the documents predicted as 7, two thirds really are 7. Recall: of the real 7s, the model finds just over half; the rest go mostly to 6, 5 and 4.</div></details>
+</section>
+
+<!-- ======================================================== 15 NOTEBOOKS -->
+<section id="notebooks">
+  <div class="kicker">15 · The final answer</div>
+  <h2>Which notebook, which number</h2>
+  <table class="full">
+    <tr><th></th><th>Single-session <code>final-t4</code> (S7) ← you present this</th><th>Multi-session (P1), uploaded</th></tr>
+    <tr><td>Stage 1</td><td>6 teachers, 3 folds</td><td>12 models, 5 folds</td></tr>
+    <tr><td>Validation (stage-1 out-of-fold)</td><td><b>0.8095</b></td><td>0.8135</td></tr>
+    <tr><td>Stage 2</td><td>6 students</td><td>18 students</td></tr>
+    <tr><td>Compute</td><td>7.92 h, one T4, one session</td><td>27.4 T4-hours in seven separate Kaggle GPU sessions; the notebook loads the saved outputs</td></tr>
+    <tr><td>Public / private</td><td>0.81566 / <b>0.84598</b></td><td>0.81688 / <b>0.84598</b></td></tr>
+  </table>
+  <div class="one"><b>Bridge sentence.</b> "The uploaded notebook rebuilds my best public CSV from the saved outputs of 30 models. This single-session notebook is the same
+  two-stage recipe at a smaller scale, trained end to end on one T4 in 7.92 hours. Both got the same private score, 0.84598, so I'll walk you through this one, where you can see every model being trained."</div>
+  <h3>Where the 7.92 hours went <span class="chip real">real</span></h3>
+  <div id="timeBar"></div>
+  <h3>Rows the examiner may point at</h3>
+  <table class="full">
+    <tr><th>Submissions-page row</th><th>What it is</th><th class="n">Public</th><th class="n">Private</th></tr>
+    <tr><td><code>s7_notebook_final_t4.csv</code></td><td>this notebook's <code>submission.csv</code></td><td class="n">0.81566</td><td class="n">0.84598</td></tr>
+    <tr><td>"nppe1-final-t4 - Version 1"</td><td class="warnc">one student (granite) alone, the wrong output file picked</td><td class="n">0.81163</td><td class="n">0.83172</td></tr>
+    <tr><td>S5 = <code>cv12-r1</code> notebook</td><td>12 plain LoRA models on 5 folds, no distillation, out-of-fold 0.8135; ran on T4 ×2 in 5.07 h (about 10.4 h on one T4). Best private; not selected: lowest on public, and two GPUs</td><td class="n">0.81356</td><td class="n">0.85525</td></tr>
+  </table>
+  <p class="small">Every one of your submissions scored 1.8 to 4.2 points higher on private than on public: the private part is easier for everyone. The lesson you
+  can say out loud: "I chose by the public board, and public differences of 0.3 points turned out to be noise. The private board agreed with my clean validation, so next time I'd choose by validation."</p>
+  <span class="chip src">author notes</span>
+  <details class="check"><summary>The examiner points at 0.83172 next to this notebook's name. What do you say?</summary>
+  <div>"That row is a stray submission: from the notebook's output I submitted one student's file instead of the final <code>submission.csv</code>. The notebook's real answer is the S7 row, 0.81566 public and 0.84598 private. The single student is 1.4 points lower, which is the ensemble doing its job."</div></details>
+</section>
+
+<!-- ======================================================== 16 SAY -->
+<section id="say">
+  <div class="kicker">16 · Say it yourself</div>
+  <h2>Say it yourself</h2>
+  <h3>Your one-minute opening <span class="small muted">(click the text to reveal it after you have tried it aloud)</span></h3>
+  <div class="card blur" id="opening">The task is 11-class classification of long research-paper excerpts, scored by macro-F1. The classes are balanced, but the documents are long:
+  a median of about 1,200 tokens, while the encoders read 512 or 1,024. So the main design question is how to use the whole document. I fine-tune six small
+  encoder-only models with LoRA rank 16 plus a fully trained classification head, about 3% of the weights. Each model trains on a random window of the
+  document and, at test time, averages its predictions over up to four windows that cover the document. That alone gains 2.6 points over truncation.
+  Stage 1 trains six models on a 3-fold split, so every training document gets a prediction from models that never saw it: that out-of-fold macro-F1,
+  0.8095, is my validation score. Stage 2 trains six students whose target is half the label and half the stage-1 probabilities. The submission averages
+  the students' log-probabilities with equal weight for the two encoder families. The whole notebook runs on one T4 in 7.9 hours. Public 0.81566, private 0.84598.</div>
+  <h3>Why this number? Every setting, and how it was chosen</h3>
+  <div style="overflow-x:auto"><table class="full" id="whyTable"></table></div>
+  <p class="small muted">"Compared" = an experiment chose it; "held fixed" = a standard value never varied on its own; "not tuned" = set once by reasoning.</p>
+  <h3>What the examiner will ask</h3>
+  <div id="qaList"></div>
+  <p class="small">Next: author notes for the cell-by-cell script, and <a href="../nppe2-explained/">NPPE-2 explained</a>.</p>
+</section>
+</main>
+</div>
+
+<script>
+const DATA = {"words":{"width":50,"top":1500,"train":[0,0,0,0,0,0,5,1,2,4,3,23,763,1108,1186,1259,1207,1243,1211,1277,494,103,56,25,14,10,3,3,0,0,0],"test":[0,0,0,0,0,0,0,0,2,4,2,3,267,396,408,394,388,378,415,404,170,37,14,6,5,3,2,1,1,0,0],"train_median":826.0,"test_median":822.0,"train_min":316,"train_max":1393},"tokens":{"sci":{"L":510,"hist":[0,0,0,0,2,2,5,166,676,1196,1497,1587,1563,1249,854,535,286,156,82,40,27,15,7,13,9,3,5,1,1,2,21],"width":100,"top":3000,"p50":1191,"p90":1530,"p95":1653,"p99":2004,"max":5795,"min":456,"over_L":0.9998,"covered_by_4":0.991,"windows":{"3":6639,"2":2365,"4":994,"1":2}},"mod":{"L":1022,"hist":[0,0,0,0,2,4,2,106,525,931,1358,1418,1542,1267,1045,680,435,249,170,78,58,36,22,20,4,10,5,3,6,1,23],"width":100,"top":3000,"p50":1243,"p90":1623,"p95":1768,"p99":2174,"max":7055,"min":456,"over_L":0.8153,"covered_by_4":0.9988,"windows":{"2":7997,"1":1847,"3":134,"4":22}}},"labels":{"0":910,"1":909,"2":910,"3":909,"4":907,"5":910,"6":908,"7":908,"8":910,"9":909,"10":910},"sents_med":38.0,"excerpt":{"id":"d1000000","label":5,"words":868,"sci":1187,"mod":1213,"s":[["Counting reproducibility is important for considering the reliability of track counting.",12],["WUSEM counting was initially set to obtain a smaller number of tracks when compared to the manual counting.",20],["To address this issue, we filled the regions in the binary image using the function ndimage.morphology.binary fill holes() from scipy.",30],["4 Image K90 incid4,5min 3.bmp from the folder orig figures/dataset 01/Kr-78 4,5min/K90 incid, available in the Supplementary Material.",40],["9 0 100 200 300 400 500 0 100 200 300 400 500 600 700 Figure 6: Input photomicrograph (Figure 4) binarized using the ISODATA threshold (threshold = 128) and region filling.",43],["However, WUSEM counting returns false positives, i.e., incorrectly labels background regions as ROI (points above the 1:1 line in Figure 10 (b) and (d)).",40],["Despite the variations in track characteristics, the efficiencies of WUSEM’s automatic counting remained constant within uncertainties, when compared to manual counting.",27],["11 Manual counting (μ ± 1σ) WUSEM counting (μ ± 1σ) Sample 4.5 min 8.5 min 4.5 min 8.5 min 4.5 min Efficiency ± 1σ 8.5 min K0 22 ± 3 20 ± 3 21 ± 2 19 ± 3 0.99 ± 0.12 0.95 ± 0.11 K20 25 ± 5 22 ± 4 23 ± 3 22 ± 3 0.90 ± 0.11 0.99 ± 0.14 K30 23 ± 4 24 ± 4 22 ± 4 22 ± 3 0.96 ± 0.12 0.94 ± 0.10 K40 22 ± 4 22 ± 4 22 ± 3 21 ± 3 1.01 ± 0.10 0.96 ± 0.08 K50 24 ± 2 22 ± 4 23 ± 3 20 ± 3 0.94 ± Then, the image is eroded using initial radius (r0 ) and iterative radius (∆r) equal to 1 and 1 respectively, to ease visualization.",209],["During the fission process, two fragments are released and, eventually, are detected by the DAP plaque.",20],["Each labeled track receives a color from the nipy spectral colormap.",14],["During the irradiation, detectors were covered with aluminum foils forming a moderation layers of thicknesses varying from zero (no cover) to 90 μm.",30],["According to the stated comparison, the best parameters are initial radius = 10, delta radius = 20 for 4.5 min samples, and initial radius = 10, delta radius = 14 for 8.5 min samples.",43],["Tracks were counted using the “lower right corner” method, i.e., border tracks are only counted if they lie on the right or bottom edges of the image.",35],["For this reason, manual counting is considered the control in the comparison with the automatic count- 10 ing.",21],["Incidence energies were 2 These photomicrographs are contained in the folder orig figures/dataset 01, available in the Supplementary Material.",26],["6 0 100 200 300 400 500 0 100 200 300 400 500 600 700 Figure 3: WUSEM algorithm application in an input image.",27],["Hence, counting tracks in these photomicrographs is more complex than in the previous case (Figure 5).",22],["2.7.",4],["This way, we obtained 18 subsets of images.",10],["Comparison between manual and automatic counting An experienced observer can easily distinguish tracks in the photomicrograph, even when several tracks are superimposed.",26],["Since tracks in this dataset have the same shapes, we can attribute an efficiency of 100 % for manual counting.",22],["For this example, we chose initial radius = 10 and delta radius = 4 as parameters.",18],["Induced fission tracks The second dataset contains 19 photomicrographs with two different magnifications from a DAP plaque used as external detector, coupled to an apatite sample and irradiated with thermal neutrons to induce fission in the 235 U atoms inside the mineral3.",50],["The source code for these operations and instructions on how to use it are given in the Supplementary Material.",20],["from a beam perpendicular to the detector surfaces at GSI, Darmstadt, Germany2.",18],["After binarizing the input image, the WUSEM algorithm separates the overlapping tracks (Figure 7).",21],["Using the best parameters defined, we compared manual, classic (flooding) watershed and WUSEM counting for each sample (Figure 10, Table 1).",30],["Different gray levels in some tracks may not be properly separated, complicating the extraction of track features.",21],["Ions arrived at the setup with initial energy of 865 MeV and were slowed down in the aluminum cover before hitting the detector surface.",27],["To avoid false positives, one could use a more restrictive criterion, such as eccentricity (Section 3.1.3).",26],["WUSEM returns a labeled region, which can be used as parameter to the function enumerate objects() (Figure 8).",26],["3.1.2.",6],["We established an arbitrary value of up to two tracks less than the mean of the manual counting as a tolerance.",22],["WUSEM’s parameters become candidates if the automatic counting lies within the tolerance interval, i.e.",21],["0 < μnmanual –nauto < 2, where n is the track number obtained by each approach (Figure 9).",27],["Then, the detectors were further etched for 4 minutes, total of 8.5 ± 0.3 min, and new images were captured.",29],["Fragments arrive at the detector surface with different energies and incidence angles, resulting in a variety of track formats.",21],["Exemplifying the methodology Here we use a photomicrograph from the first dataset4 to exemplify WUSEM (Figure 4).",26],["Detectors were etched in a PEW solution (7.5 g KOH, 32.5 g ethanol, 10 g water) solution for 4.5 ± 0.2 min at 65 ± 3 ◦ C.",43],["Processing photomicrographs of 78 Kr tracks 3.1.1.",14]]},"pieces":[{"text":"WUSEM counting was initially set to obtain a smaller number of tracks when compared to the manual counting.","sci":["wu","##sem","counting","was","initially","set","to","obtain","a","smaller","number","of","tracks","when","compared","to","the","manual","counting","."],"mod":["W","USE","M","Ġcounting","Ġwas","Ġinitially","Ġset","Ġto","Ġobtain","Ġa","Ġsmaller","Ġnumber","Ġof","Ġtracks","Ġwhen","Ġcompared","Ġto","Ġthe","Ġmanual","Ġcounting","."]},{"text":"To address this issue, we filled the regions in the binary image using the function ndimage.morphology.binary fill holes() from scipy.","sci":["to","address","this","issue",",","we","filled","the","regions","in","the","binary","image","using","the","function","nd","##image",".","morphology",".","binary","fill","holes","(",")","from","sci","##py","."],"mod":["To","Ġaddress","Ġthis","Ġissue",",","Ġwe","Ġfilled","Ġthe","Ġregions","Ġin","Ġthe","Ġbinary","Ġimage","Ġusing","Ġthe","Ġfunction","Ġn","dim","age",".","m","orph","ology",".","binary","Ġfill","Ġholes","()","Ġfrom","Ġsc","ip","y","."]},{"text":"Despite the variations in track characteristics, the efficiencies of WUSEM’s automatic counting remained constant within uncertainties, when compared to manual counting.","sci":["despite","the","variations","in","track","characteristics",",","the","efficiencies","of","wu","##sem","’","s","automatic","counting","remained","constant","within","uncertainties",",","when","compared","to","manual","counting","."],"mod":["Despite","Ġthe","Ġvariations","Ġin","Ġtrack","Ġcharacteristics",",","Ġthe","Ġefficiencies","Ġof","ĠW","USE","M","âĢĻ","s","Ġautomatic","Ġcounting","Ġremained","Ġconstant","Ġwithin","Ġuncertainties",",","Ġwhen","Ġcompared","Ġto","Ġmanual","Ġcounting","."]}],"conf":[[779,21,18,41,1,3,2,12,20,6,7],[20,760,30,35,8,5,6,28,13,1,3],[26,59,657,21,17,19,42,32,34,2,1],[61,34,7,722,0,16,10,7,31,8,13],[1,3,9,1,852,1,2,19,16,2,1],[3,8,15,5,0,770,60,39,8,1,1],[8,10,39,6,8,101,639,88,9,0,0],[16,33,24,4,61,88,122,512,46,1,1],[25,8,27,26,15,4,11,31,753,9,1],[8,2,1,3,1,1,0,0,10,830,53],[1,1,1,7,2,0,0,0,4,52,842]],"pc":[[910.0,0.822,0.856,0.839],[909.0,0.809,0.836,0.823],[910.0,0.793,0.722,0.756],[909.0,0.829,0.794,0.811],[907.0,0.883,0.939,0.91],[910.0,0.764,0.846,0.803],[908.0,0.715,0.704,0.709],[908.0,0.667,0.564,0.611],[910.0,0.798,0.827,0.812],[909.0,0.91,0.913,0.912],[910.0,0.912,0.925,0.919]],"runs":{"student_granite_fold1":{"role":"student","enc":"granite","fold":1,"fam":"long","c":[[0.01,1.9603,6.2e-05],[0.03,1.5935,0.000125],[0.04,1.396,0.000189],[0.05,1.2963,0.000252],[0.06,1.2165,0.0003],[0.08,1.1769,0.0003],[0.09,1.141,0.000299],[0.1,1.1095,0.000299],[0.11,1.0852,0.000298],[0.13,1.0627,0.000296],[0.14,1.0433,0.000295],[0.15,1.0268,0.000293],[0.16,1.0109,0.000291],[0.18,0.9999,0.000289],[0.19,0.9872,0.000286],[0.2,0.9774,0.000283],[0.22,0.9684,0.00028],[0.23,0.9609,0.000277],[0.24,0.9504,0.000273],[0.25,0.9409,0.00027],[0.27,0.9292,0.000266],[0.28,0.921,0.000262],[0.29,0.9152,0.000257],[0.3,0.9076,0.000253],[0.32,0.8999,0.000248],[0.33,0.8933,0.000243],[0.34,0.8868,0.000238],[0.35,0.8804,0.000233],[0.37,0.876,0.000227],[0.38,0.8703,0.000222],[0.39,0.866,0.000216],[0.41,0.8605,0.000211],[0.42,0.8572,0.000205],[0.43,0.8523,0.000199],[0.44,0.8493,0.000193],[0.46,0.8453,0.000187],[0.47,0.8426,0.00018],[0.48,0.8397,0.000174],[0.49,0.8366,0.000168],[0.51,0.6942,0.000161],[0.52,0.678,0.000155],[0.53,0.6755,0.000149],[0.55,0.6609,0.000142],[0.56,0.6655,0.000136],[0.57,0.6667,0.00013],[0.58,0.6679,0.000123],[0.6,0.6677,0.000117],[0.61,0.6632,0.000111],[0.62,0.6668,0.000105],[0.63,0.6658,9.88e-05],[0.65,0.6654,9.29e-05],[0.66,0.662,8.7e-05],[0.67,0.6604,8.13e-05],[0.69,0.6624,7.57e-05],[0.7,0.6637,7.03e-05],[0.71,0.6634,6.5e-05],[0.72,0.6642,5.98e-05],[0.74,0.6627,5.48e-05],[0.75,0.6605,5e-05],[0.76,0.6591,4.53e-05],[0.77,0.6599,4.09e-05],[0.79,0.6611,3.66e-05],[0.8,0.6593,3.25e-05],[0.81,0.6583,2.87e-05],[0.82,0.6569,2.5e-05],[0.84,0.6554,2.16e-05],[0.85,0.655,1.85e-05],[0.86,0.6535,1.55e-05],[0.88,0.6519,1.28e-05],[0.89,0.6496,1.04e-05],[0.9,0.6487,8.17e-06],[0.91,0.6483,6.22e-06],[0.93,0.6485,4.55e-06],[0.94,0.6472,3.12e-06],[0.95,0.6466,1.97e-06],[0.96,0.646,1.08e-06],[0.98,0.6448,4.51e-07],[0.99,0.6441,9.21e-08]],"ev":[[0.5,1.99,30.0,0.8345,0.8015,0.8035],[1.0,3.97,60.0,0.644,0.8091,0.8115]],"min":69.74,"p":[149.6,3.98,2.66,88],"miss":["head.dense.weight","head.norm.weight","classifier.bias","classifier.weight"]},"student_gte_fold3":{"role":"student","enc":"gte","fold":3,"fam":"long","c":[[0.01,1.8847,6.23e-05],[0.03,1.5677,0.000126],[0.04,1.4127,0.000189],[0.05,1.3383,0.000253],[0.06,1.279,0.0003],[0.08,1.2332,0.0003],[0.09,1.1873,0.000299],[0.1,1.1488,0.000299],[0.11,1.1242,0.000298],[0.13,1.0994,0.000296],[0.14,1.0748,0.000295],[0.15,1.0552,0.000293],[0.16,1.0387,0.000291],[0.18,1.0263,0.000289],[0.19,1.0149,0.000286],[0.2,1.0052,0.000283],[0.22,0.9951,0.00028],[0.23,0.986,0.000277],[0.24,0.9778,0.000273],[0.25,0.9676,0.00027],[0.27,0.9598,0.000266],[0.28,0.9501,0.000262],[0.29,0.9406,0.000257],[0.3,0.934,0.000253],[0.32,0.9264,0.000248],[0.33,0.9187,0.000243],[0.34,0.9129,0.000238],[0.36,0.907,0.000233],[0.37,0.9001,0.000227],[0.38,0.8957,0.000222],[0.39,0.8912,0.000216],[0.41,0.8863,0.00021],[0.42,0.8814,0.000205],[0.43,0.8769,0.000199],[0.44,0.8731,0.000193],[0.46,0.8695,0.000186],[0.47,0.8661,0.00018],[0.48,0.8629,0.000174],[0.49,0.8605,0.000168],[0.51,0.6754,0.000161],[0.52,0.6434,0.000155],[0.53,0.6628,0.000149],[0.55,0.6699,0.000142],[0.56,0.6729,0.000136],[0.57,0.676,0.000129],[0.58,0.6718,0.000123],[0.6,0.6708,0.000117],[0.61,0.6754,0.000111],[0.62,0.6692,0.000105],[0.63,0.6679,9.87e-05],[0.65,0.6693,9.27e-05],[0.66,0.6699,8.69e-05],[0.67,0.6702,8.11e-05],[0.69,0.6717,7.55e-05],[0.7,0.67,7.01e-05],[0.71,0.6691,6.47e-05],[0.72,0.67,5.96e-05],[0.74,0.6703,5.46e-05],[0.75,0.6694,4.97e-05],[0.76,0.6701,4.51e-05],[0.77,0.6687,4.06e-05],[0.79,0.6671,3.64e-05],[0.8,0.6663,3.23e-05],[0.81,0.6644,2.85e-05],[0.83,0.6647,2.48e-05],[0.84,0.6644,2.14e-05],[0.85,0.6632,1.83e-05],[0.86,0.661,1.54e-05],[0.88,0.6605,1.27e-05],[0.89,0.659,1.02e-05],[0.9,0.6585,8.06e-06],[0.91,0.6595,6.13e-06],[0.93,0.6585,4.45e-06],[0.94,0.6584,3.04e-06],[0.95,0.6571,1.9e-06],[0.97,0.6559,1.02e-06],[0.98,0.6558,4.11e-07],[0.99,0.6545,7.38e-08]],"ev":[[0.5,1.99,30.0,0.8591,0.8093,0.8125],[1.0,3.97,60.0,0.6541,0.822,0.8245]],"min":69.83,"p":[149.6,3.98,2.66,88],"miss":["classifier.weight","head.norm.weight","classifier.bias","head.dense.weight"]},"student_scibert_fold0":{"role":"student","enc":"scibert","fold":0,"fam":"sci","c":[[0.02,2.2923,7.96e-05],[0.03,1.8152,0.000161],[0.05,1.5414,0.000242],[0.06,1.3879,0.0003],[0.08,1.2952,0.0003],[0.1,1.2362,0.000299],[0.11,1.1861,0.000298],[0.13,1.1479,0.000296],[0.15,1.1151,0.000294],[0.16,1.0892,0.000291],[0.18,1.0672,0.000289],[0.19,1.0455,0.000285],[0.21,1.0276,0.000281],[0.23,1.0098,0.000277],[0.24,0.9994,0.000273],[0.26,0.9883,0.000268],[0.28,0.9778,0.000263],[0.29,0.9698,0.000257],[0.31,0.9633,0.000252],[0.32,0.9561,0.000245],[0.34,0.947,0.000239],[0.36,0.9385,0.000232],[0.37,0.9321,0.000225],[0.39,0.9283,0.000218],[0.4,0.9226,0.000211],[0.42,0.917,0.000204],[0.44,0.9117,0.000196],[0.45,0.9061,0.000188],[0.47,0.9013,0.00018],[0.49,0.8972,0.000172],[0.5,0.7246,0.000164],[0.52,0.7627,0.000156],[0.53,0.7581,0.000148],[0.55,0.7647,0.00014],[0.57,0.7674,0.000132],[0.58,0.762,0.000124],[0.6,0.7547,0.000116],[0.61,0.7496,0.000108],[0.63,0.7458,0.0001],[0.65,0.745,9.27e-05],[0.66,0.7412,8.53e-05],[0.68,0.742,7.8e-05],[0.7,0.7394,7.1e-05],[0.71,0.738,6.42e-05],[0.73,0.7345,5.77e-05],[0.74,0.7334,5.14e-05],[0.76,0.7321,4.55e-05],[0.78,0.7317,3.98e-05],[0.79,0.7283,3.44e-05],[0.81,0.7284,2.94e-05],[0.83,0.7268,2.48e-05],[0.84,0.7249,2.05e-05],[0.86,0.724,1.66e-05],[0.87,0.7233,1.31e-05],[0.89,0.7227,9.95e-06],[0.91,0.7202,7.25e-06],[0.92,0.7196,4.97e-06],[0.94,0.7192,3.11e-06],[0.96,0.7194,1.68e-06],[0.97,0.7178,6.84e-07],[0.99,0.717,1.29e-07]],"ev":[[0.5,3.09,12.5,0.8924,0.8106,0.813],[1.0,6.18,25.0,0.7162,0.8281,0.8295]],"min":29.0,"p":[109.9,3.25,2.96,72],"miss":["classifier.bias","classifier.weight"]},"student_scincl_fold4":{"role":"student","enc":"scincl","fold":4,"fam":"sci","c":[[0.02,2.2595,8.03e-05],[0.03,1.7981,0.000162],[0.05,1.5402,0.000243],[0.06,1.39,0.0003],[0.08,1.309,0.0003],[0.1,1.2348,0.000299],[0.11,1.1846,0.000298],[0.13,1.1475,0.000296],[0.15,1.1242,0.000294],[0.16,1.101,0.000291],[0.18,1.0777,0.000288],[0.19,1.0604,0.000285],[0.21,1.0433,0.000281],[0.23,1.0311,0.000277],[0.24,1.0173,0.000273],[0.26,1.0065,0.000268],[0.28,0.9971,0.000263],[0.29,0.9876,0.000257],[0.31,0.9799,0.000251],[0.32,0.9706,0.000245],[0.34,0.9631,0.000239],[0.36,0.9548,0.000232],[0.37,0.9486,0.000225],[0.39,0.9429,0.000218],[0.41,0.9361,0.000211],[0.42,0.9308,0.000203],[0.44,0.925,0.000196],[0.45,0.9208,0.000188],[0.47,0.9155,0.00018],[0.49,0.9113,0.000172],[0.5,0.7047,0.000164],[0.52,0.7327,0.000156],[0.54,0.7388,0.000147],[0.55,0.7417,0.000139],[0.57,0.755,0.000131],[0.58,0.7479,0.000123],[0.6,0.7472,0.000115],[0.62,0.7479,0.000107],[0.63,0.7501,9.97e-05],[0.65,0.7478,9.22e-05],[0.66,0.7455,8.48e-05],[0.68,0.7419,7.75e-05],[0.7,0.7414,7.05e-05],[0.71,0.738,6.37e-05],[0.73,0.7361,5.72e-05],[0.75,0.738,5.1e-05],[0.76,0.7373,4.5e-05],[0.78,0.7359,3.94e-05],[0.79,0.7357,3.4e-05],[0.81,0.7327,2.9e-05],[0.83,0.731,2.44e-05],[0.84,0.7303,2.02e-05],[0.86,0.7281,1.63e-05],[0.88,0.7269,1.28e-05],[0.89,0.7261,9.72e-06],[0.91,0.724,7.05e-06],[0.92,0.7237,4.8e-06],[0.94,0.723,2.97e-06],[0.96,0.7215,1.58e-06],[0.97,0.7218,6.2e-07],[0.99,0.7206,1.01e-07]],"ev":[[0.5,3.08,12.5,0.9068,0.7969,0.8],[1.0,6.17,25.0,0.7197,0.8159,0.818]],"min":29.02,"p":[109.9,3.25,2.96,72],"miss":["classifier.weight","classifier.bias"]},"student_specter2_fold2":{"role":"student","enc":"specter2","fold":2,"fam":"sci","c":[[0.02,2.2732,8.02e-05],[0.03,1.7843,0.000162],[0.05,1.5054,0.000243],[0.06,1.3571,0.0003],[0.08,1.2648,0.0003],[0.1,1.2027,0.000299],[0.11,1.1603,0.000298],[0.13,1.1227,0.000296],[0.15,1.0928,0.000294],[0.16,1.07,0.000291],[0.18,1.0486,0.000288],[0.19,1.0322,0.000285],[0.21,1.0195,0.000281],[0.23,1.0078,0.000277],[0.24,0.9956,0.000273],[0.26,0.985,0.000268],[0.28,0.9762,0.000263],[0.29,0.966,0.000257],[0.31,0.9578,0.000251],[0.32,0.9507,0.000245],[0.34,0.9419,0.000239],[0.36,0.9355,0.000232],[0.37,0.9288,0.000225],[0.39,0.9232,0.000218],[0.41,0.9174,0.000211],[0.42,0.913,0.000203],[0.44,0.9061,0.000196],[0.45,0.902,0.000188],[0.47,0.8974,0.00018],[0.49,0.8925,0.000172],[0.5,0.7334,0.000164],[0.52,0.737,0.000156],[0.53,0.7444,0.000148],[0.55,0.743,0.000139],[0.57,0.7374,0.000131],[0.58,0.7427,0.000123],[0.6,0.7413,0.000115],[0.62,0.7423,0.000107],[0.63,0.7398,9.98e-05],[0.65,0.7394,9.22e-05],[0.66,0.7378,8.48e-05],[0.68,0.7342,7.76e-05],[0.7,0.7332,7.05e-05],[0.71,0.7328,6.38e-05],[0.73,0.7302,5.72e-05],[0.75,0.7272,5.1e-05],[0.76,0.7256,4.5e-05],[0.78,0.7237,3.94e-05],[0.79,0.724,3.41e-05],[0.81,0.7236,2.91e-05],[0.83,0.7217,2.44e-05],[0.84,0.7197,2.02e-05],[0.86,0.7185,1.63e-05],[0.88,0.7171,1.28e-05],[0.89,0.7153,9.74e-06],[0.91,0.7152,7.06e-06],[0.92,0.714,4.81e-06],[0.94,0.713,2.98e-06],[0.96,0.7136,1.58e-06],[0.97,0.7136,6.24e-07],[0.99,0.7128,1.02e-07]],"ev":[[0.5,3.08,12.5,0.8893,0.8047,0.8075],[1.0,6.17,25.0,0.7127,0.8172,0.8205]],"min":29.02,"p":[109.9,3.25,2.96,72],"miss":["classifier.bias","classifier.weight"]},"student_specter_fold1":{"role":"student","enc":"specter","fold":1,"fam":"sci","c":[[0.02,2.2519,7.91e-05],[0.03,1.7709,0.00016],[0.05,1.5225,0.000241],[0.06,1.376,0.0003],[0.08,1.2967,0.0003],[0.1,1.2288,0.000299],[0.11,1.1921,0.000298],[0.13,1.158,0.000296],[0.15,1.1257,0.000294],[0.16,1.1025,0.000291],[0.18,1.0787,0.000289],[0.19,1.0595,0.000285],[0.21,1.0423,0.000281],[0.23,1.0291,0.000277],[0.24,1.018,0.000273],[0.26,1.008,0.000268],[0.28,0.999,0.000263],[0.29,0.9921,0.000257],[0.31,0.9838,0.000252],[0.32,0.9765,0.000245],[0.34,0.9689,0.000239],[0.36,0.9595,0.000232],[0.37,0.9527,0.000225],[0.39,0.9467,0.000218],[0.4,0.9401,0.000211],[0.42,0.9358,0.000203],[0.44,0.9317,0.000196],[0.45,0.9249,0.000188],[0.47,0.9198,0.00018],[0.49,0.9157,0.000172],[0.5,0.6886,0.000164],[0.52,0.7395,0.000156],[0.53,0.7354,0.000148],[0.55,0.7503,0.00014],[0.57,0.7496,0.000132],[0.58,0.7538,0.000124],[0.6,0.7493,0.000116],[0.62,0.754,0.000108],[0.63,0.7525,9.99e-05],[0.65,0.7516,9.23e-05],[0.66,0.7496,8.49e-05],[0.68,0.746,7.77e-05],[0.7,0.7423,7.07e-05],[0.71,0.7415,6.39e-05],[0.73,0.7388,5.74e-05],[0.75,0.7382,5.11e-05],[0.76,0.7373,4.51e-05],[0.78,0.7373,3.95e-05],[0.79,0.7372,3.42e-05],[0.81,0.736,2.92e-05],[0.83,0.7346,2.45e-05],[0.84,0.7321,2.03e-05],[0.86,0.7312,1.64e-05],[0.88,0.7298,1.29e-05],[0.89,0.7282,9.79e-06],[0.91,0.7278,7.1e-06],[0.92,0.7268,4.84e-06],[0.94,0.7252,3e-06],[0.96,0.7242,1.6e-06],[0.97,0.7246,6.35e-07],[0.99,0.7251,1.07e-07]],"ev":[[0.5,3.09,12.5,0.9115,0.7954,0.795],[1.0,6.17,25.0,0.7247,0.8064,0.809]],"min":30.02,"p":[109.9,3.25,2.96,72],"miss":["classifier.weight","classifier.bias"]},"teacher_granite_fold2":{"role":"teacher","enc":"granite","fold":2,"fam":"long","c":[[0.02,1.8583,9.23e-05],[0.04,1.5823,0.000188],[0.06,1.4816,0.000283],[0.08,1.4122,0.0003],[0.09,1.3509,0.000299],[0.11,1.3003,0.000298],[0.13,1.2663,0.000296],[0.15,1.2247,0.000293],[0.17,1.2021,0.00029],[0.19,1.1716,0.000286],[0.21,1.1477,0.000282],[0.23,1.1277,0.000277],[0.25,1.1156,0.000272],[0.27,1.1078,0.000266],[0.28,1.0954,0.00026],[0.3,1.0788,0.000253],[0.32,1.0642,0.000246],[0.34,1.041,0.000238],[0.36,1.0267,0.00023],[0.38,1.0094,0.000222],[0.4,0.9962,0.000214],[0.42,0.9832,0.000205],[0.44,0.9735,0.000196],[0.46,0.9639,0.000187],[0.47,0.9526,0.000178],[0.49,0.9431,0.000168],[0.51,0.9367,0.000159],[0.53,0.9285,0.000149],[0.55,0.9225,0.00014],[0.57,0.9145,0.00013],[0.59,0.9095,0.000121],[0.61,0.9051,0.000112],[0.63,0.8998,0.000103],[0.65,0.8909,9.36e-05],[0.66,0.8817,8.49e-05],[0.68,0.8719,7.64e-05],[0.7,0.8626,6.82e-05],[0.72,0.8539,6.04e-05],[0.74,0.8444,5.29e-05],[0.76,0.836,4.59e-05],[0.78,0.8285,3.92e-05],[0.8,0.8222,3.31e-05],[0.82,0.8156,2.73e-05],[0.84,0.8086,2.21e-05],[0.85,0.802,1.74e-05],[0.87,0.797,1.32e-05],[0.89,0.7913,9.58e-06],[0.91,0.7849,6.51e-06],[0.93,0.7793,4.03e-06],[0.95,0.7736,2.13e-06],[0.97,0.7684,8.34e-07],[0.99,0.7624,1.34e-07]],"ev":[[1.0,3.19,40.0,0.759,0.8009,0.8038]],"min":45.21,"p":[149.6,3.98,2.66,88],"miss":["classifier.bias","classifier.weight","head.norm.weight","head.dense.weight"]},"teacher_gte_fold0":{"role":"teacher","enc":"gte","fold":0,"fam":"long","c":[[0.02,1.9014,9.24e-05],[0.04,1.7036,0.000185],[0.06,1.5597,0.000281],[0.08,1.4621,0.0003],[0.09,1.3991,0.000299],[0.11,1.3398,0.000298],[0.13,1.2891,0.000296],[0.15,1.2489,0.000293],[0.17,1.2112,0.00029],[0.19,1.1918,0.000286],[0.21,1.1687,0.000282],[0.23,1.1546,0.000277],[0.25,1.1404,0.000272],[0.27,1.1312,0.000266],[0.28,1.1196,0.00026],[0.3,1.1041,0.000253],[0.32,1.0895,0.000246],[0.34,1.0752,0.000238],[0.36,1.0609,0.000231],[0.38,1.0491,0.000222],[0.4,1.035,0.000214],[0.42,1.0174,0.000205],[0.44,1.0062,0.000196],[0.46,0.9956,0.000187],[0.47,0.9893,0.000178],[0.49,0.9784,0.000168],[0.51,0.9719,0.000159],[0.53,0.9626,0.000149],[0.55,0.9551,0.00014],[0.57,0.9457,0.00013],[0.59,0.9391,0.000121],[0.61,0.9376,0.000111],[0.63,0.9318,0.000102],[0.65,0.9214,9.34e-05],[0.66,0.9123,8.47e-05],[0.68,0.9026,7.63e-05],[0.7,0.8938,6.82e-05],[0.72,0.8856,6.03e-05],[0.74,0.877,5.29e-05],[0.76,0.8702,4.59e-05],[0.78,0.862,3.92e-05],[0.8,0.8545,3.3e-05],[0.82,0.8475,2.73e-05],[0.84,0.8417,2.2e-05],[0.85,0.8336,1.73e-05],[0.87,0.8284,1.32e-05],[0.89,0.8227,9.52e-06],[0.91,0.8175,6.47e-06],[0.93,0.8119,3.99e-06],[0.95,0.8065,2.12e-06],[0.97,0.8003,8.26e-07],[0.99,0.7947,1.29e-07]],"ev":[[1.0,3.18,40.0,0.792,0.8014,0.8026]],"min":45.2,"p":[149.6,3.98,2.66,88],"miss":["classifier.weight","head.dense.weight","classifier.bias","head.norm.weight"]},"teacher_gte_fold1":{"role":"teacher","enc":"gte","fold":1,"fam":"long","c":[[0.02,1.8824,9.41e-05],[0.04,1.6319,0.000189],[0.06,1.5146,0.000285],[0.08,1.4012,0.0003],[0.1,1.3403,0.000299],[0.11,1.2944,0.000298],[0.13,1.2658,0.000296],[0.15,1.2359,0.000293],[0.17,1.2052,0.00029],[0.19,1.1781,0.000286],[0.21,1.1616,0.000282],[0.23,1.1509,0.000277],[0.25,1.13,0.000272],[0.27,1.1177,0.000266],[0.28,1.1083,0.00026],[0.3,1.0908,0.000253],[0.32,1.0758,0.000246],[0.34,1.0635,0.000238],[0.36,1.047,0.00023],[0.38,1.0357,0.000222],[0.4,1.024,0.000213],[0.42,1.0075,0.000205],[0.44,0.9968,0.000196],[0.46,0.9866,0.000186],[0.48,0.9773,0.000177],[0.49,0.9688,0.000168],[0.51,0.96,0.000158],[0.53,0.9525,0.000149],[0.55,0.9454,0.000139],[0.57,0.9388,0.00013],[0.59,0.9318,0.00012],[0.61,0.9284,0.000111],[0.63,0.9218,0.000102],[0.65,0.9134,9.31e-05],[0.67,0.9046,8.45e-05],[0.68,0.8964,7.6e-05],[0.7,0.8883,6.79e-05],[0.72,0.8806,6.01e-05],[0.74,0.8728,5.26e-05],[0.76,0.8646,4.56e-05],[0.78,0.8573,3.9e-05],[0.8,0.8516,3.28e-05],[0.82,0.8438,2.71e-05],[0.84,0.8366,2.19e-05],[0.86,0.8315,1.72e-05],[0.87,0.826,1.3e-05],[0.89,0.8211,9.4e-06],[0.91,0.8162,6.36e-06],[0.93,0.8105,3.91e-06],[0.95,0.8042,2.05e-06],[0.97,0.7984,7.78e-07],[0.99,0.7932,1.1e-07]],"ev":[[1.0,3.18,40.0,0.7898,0.7866,0.7879]],"min":44.47,"p":[149.6,3.98,2.66,88],"miss":["classifier.weight","head.norm.weight","classifier.bias","head.dense.weight"]},"teacher_scibert_fold1":{"role":"teacher","enc":"scibert","fold":1,"fam":"sci","c":[[0.02,2.3182,7.89e-05],[0.03,1.8468,0.000159],[0.05,1.5979,0.00024],[0.06,1.456,0.0003],[0.08,1.3732,0.0003],[0.1,1.3103,0.000299],[0.11,1.2709,0.000298],[0.13,1.2319,0.000296],[0.14,1.1995,0.000294],[0.16,1.1676,0.000292],[0.18,1.149,0.000289],[0.19,1.1291,0.000285],[0.21,1.1108,0.000282],[0.23,1.0955,0.000278],[0.24,1.0784,0.000273],[0.26,1.068,0.000268],[0.27,1.0575,0.000263],[0.29,1.0432,0.000258],[0.31,1.0304,0.000252],[0.32,1.0211,0.000246],[0.34,1.0113,0.000239],[0.35,1.002,0.000233],[0.37,0.993,0.000226],[0.39,0.9859,0.000219],[0.4,0.9787,0.000212],[0.42,0.9706,0.000204],[0.44,0.9609,0.000196],[0.45,0.9541,0.000189],[0.47,0.9465,0.000181],[0.48,0.9402,0.000173],[0.5,0.934,0.000165],[0.52,0.9292,0.000157],[0.53,0.9228,0.000149],[0.55,0.9144,0.000141],[0.56,0.9075,0.000133],[0.58,0.9001,0.000125],[0.6,0.8939,0.000117],[0.61,0.8884,0.000109],[0.63,0.8825,0.000101],[0.65,0.8779,9.37e-05],[0.66,0.8722,8.63e-05],[0.68,0.8673,7.9e-05],[0.69,0.8604,7.2e-05],[0.71,0.8554,6.52e-05],[0.73,0.8492,5.88e-05],[0.74,0.8438,5.25e-05],[0.76,0.8395,4.65e-05],[0.77,0.8349,4.08e-05],[0.79,0.8303,3.54e-05],[0.81,0.8256,3.03e-05],[0.82,0.8206,2.56e-05],[0.84,0.8158,2.13e-05],[0.85,0.811,1.73e-05],[0.87,0.8072,1.38e-05],[0.89,0.8026,1.06e-05],[0.9,0.7977,7.81e-06],[0.92,0.7938,5.44e-06],[0.94,0.7899,3.49e-06],[0.95,0.7873,1.97e-06],[0.97,0.7834,8.76e-07],[0.98,0.7796,2.2e-07],[1.0,0.776,4.51e-12]],"ev":[[1.0,7.43,25.0,0.776,0.7972,0.8002]],"min":27.64,"p":[109.9,3.25,2.96,72],"miss":["classifier.bias","classifier.weight"]},"teacher_scincl_fold2":{"role":"teacher","enc":"scincl","fold":2,"fam":"sci","c":[[0.02,2.2894,7.89e-05],[0.03,1.8379,0.000159],[0.05,1.5935,0.00024],[0.06,1.4603,0.0003],[0.08,1.3765,0.0003],[0.1,1.3147,0.000299],[0.11,1.2687,0.000298],[0.13,1.2321,0.000296],[0.14,1.1968,0.000294],[0.16,1.1704,0.000292],[0.18,1.1426,0.000289],[0.19,1.1251,0.000285],[0.21,1.1118,0.000282],[0.23,1.0992,0.000278],[0.24,1.0864,0.000273],[0.26,1.0738,0.000268],[0.27,1.0602,0.000263],[0.29,1.0474,0.000258],[0.31,1.0353,0.000252],[0.32,1.0236,0.000246],[0.34,1.0168,0.000239],[0.35,1.0088,0.000233],[0.37,1.0003,0.000226],[0.39,0.9936,0.000219],[0.4,0.9879,0.000212],[0.42,0.9777,0.000204],[0.44,0.9689,0.000196],[0.45,0.9612,0.000189],[0.47,0.9544,0.000181],[0.48,0.9474,0.000173],[0.5,0.9412,0.000165],[0.52,0.9338,0.000157],[0.53,0.9292,0.000149],[0.55,0.9214,0.000141],[0.56,0.9143,0.000133],[0.58,0.9083,0.000125],[0.6,0.9016,0.000117],[0.61,0.8959,0.000109],[0.63,0.8914,0.000101],[0.65,0.8866,9.35e-05],[0.66,0.8808,8.61e-05],[0.68,0.8749,7.89e-05],[0.69,0.8689,7.18e-05],[0.71,0.8632,6.5e-05],[0.73,0.8588,5.85e-05],[0.74,0.8533,5.22e-05],[0.76,0.8485,4.62e-05],[0.77,0.8442,4.05e-05],[0.79,0.8389,3.52e-05],[0.81,0.8346,3.01e-05],[0.82,0.8297,2.55e-05],[0.84,0.8254,2.11e-05],[0.86,0.8205,1.72e-05],[0.87,0.8166,1.36e-05],[0.89,0.8115,1.04e-05],[0.9,0.8072,7.66e-06],[0.92,0.803,5.31e-06],[0.94,0.7985,3.38e-06],[0.95,0.7951,1.89e-06],[0.97,0.7913,8.21e-07],[0.98,0.7876,1.92e-07]],"ev":[[1.0,7.43,25.0,0.7843,0.8018,0.8041]],"min":27.71,"p":[109.9,3.25,2.96,72],"miss":["classifier.bias","classifier.weight"]},"teacher_specter2_fold0":{"role":"teacher","enc":"specter2","fold":0,"fam":"sci","c":[[0.02,2.2519,8.46e-05],[0.03,1.7983,0.000165],[0.05,1.5567,0.000246],[0.07,1.4268,0.0003],[0.08,1.3502,0.0003],[0.1,1.2909,0.000299],[0.11,1.2421,0.000298],[0.13,1.2086,0.000296],[0.15,1.1769,0.000294],[0.16,1.1471,0.000291],[0.18,1.1213,0.000288],[0.19,1.1047,0.000285],[0.21,1.0879,0.000281],[0.23,1.0745,0.000277],[0.24,1.0625,0.000273],[0.26,1.0494,0.000268],[0.28,1.0393,0.000263],[0.29,1.0249,0.000257],[0.31,1.0172,0.000251],[0.32,1.0064,0.000245],[0.34,0.995,0.000239],[0.36,0.9864,0.000232],[0.37,0.976,0.000225],[0.39,0.9697,0.000218],[0.4,0.9646,0.000211],[0.42,0.9545,0.000203],[0.44,0.9459,0.000196],[0.45,0.9373,0.000188],[0.47,0.9309,0.00018],[0.49,0.925,0.000172],[0.5,0.9187,0.000164],[0.52,0.9136,0.000156],[0.53,0.9068,0.000148],[0.55,0.9004,0.00014],[0.57,0.8924,0.000132],[0.58,0.8853,0.000124],[0.6,0.8784,0.000116],[0.62,0.8728,0.000108],[0.63,0.8675,0.0001],[0.65,0.8628,9.26e-05],[0.66,0.8586,8.52e-05],[0.68,0.8535,7.79e-05],[0.7,0.8487,7.1e-05],[0.71,0.8432,6.42e-05],[0.73,0.837,5.77e-05],[0.74,0.8311,5.14e-05],[0.76,0.8266,4.55e-05],[0.78,0.8216,3.98e-05],[0.79,0.8176,3.44e-05],[0.81,0.8139,2.94e-05],[0.83,0.8096,2.48e-05],[0.84,0.8049,2.05e-05],[0.86,0.7999,1.66e-05],[0.87,0.7951,1.31e-05],[0.89,0.7905,9.98e-06],[0.91,0.7867,7.28e-06],[0.92,0.7828,4.99e-06],[0.94,0.7784,3.14e-06],[0.95,0.7746,1.71e-06],[0.97,0.7705,7.04e-07],[0.99,0.7667,1.38e-07]],"ev":[[1.0,7.41,25.0,0.764,0.8021,0.8035]],"min":27.61,"p":[109.9,3.25,2.96,72],"miss":["classifier.weight","classifier.bias"]}},"pairs":[{"a":"teacher_gte_fold0","b":"teacher_specter2_fold0","n":3334,"both":2498,"only_a":178,"only_b":181,"neither":477},{"a":"teacher_gte_fold1","b":"teacher_scibert_fold1","n":3333,"both":2472,"only_a":154,"only_b":195,"neither":512},{"a":"teacher_granite_fold2","b":"teacher_scincl_fold2","n":3333,"both":2518,"only_a":161,"only_b":162,"neither":492}],"sub":{"0":337,"1":299,"2":278,"3":286,"4":318,"5":322,"6":288,"7":250,"8":320,"9":294,"10":308}};
+/* ===================================================== helpers */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtInt=n=>Math.round(n).toLocaleString("en-US");
+const minus=s=>String(s).replace(/-/g,"−");
+const f2=v=>minus(v.toFixed(2)), f3=v=>minus(v.toFixed(3)), f4=v=>minus(v.toFixed(4));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function softmax(r){const fin=r.filter(v=>v>-Infinity);const m=Math.max(...fin);const e=r.map(v=>v===-Infinity?0:Math.exp(v-m));const s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);}
+function hexRgb(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+let C1,C2,C3;function refreshColors(){C1=hexRgb(css("--s1"));C2=hexRgb(css("--s2"));C3=hexRgb(css("--s3"));}
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a)).toFixed(3)})`;
+const FAMC=f=>f==="long"?"var(--s2)":"var(--s1)";
+const tip=$("#tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(t){tip.innerHTML=t.dataset.tip;tip.style.display="block";
+  tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+"px";}else tip.style.display="none";});
+document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go)document.getElementById(go.dataset.go).scrollIntoView({behavior:"smooth"});});
+const links=$$("#toc a");
+const navIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}),{rootMargin:"-30% 0px -60% 0px"});
+$$("main section[id]").forEach(s=>navIO.observe(s));
+function toggleGroup(sel,cb){$$(sel).forEach(b=>b.addEventListener("click",()=>{$$(sel).forEach(x=>x.classList.toggle("on",x===b));cb(b);}));}
+/* dot plot for scores on a non-zero scale: rows {l, v, hi, note} */
+function scoreDots(rows,o){const W=o.w||820,L=o.lw||250,R=70,rh=30,H=rows.length*rh+34,x=v=>L+(W-L-R)*(v-o.min)/(o.max-o.min);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.title||"scores")}">`;
+  for(let t=o.min;t<=o.max+1e-9;t+=o.step){s+=`<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H-24}"/><text x="${x(t)}" y="${H-8}" text-anchor="middle">${t.toFixed(o.dec??2)}</text>`;}
+  rows.forEach((r,i)=>{const y=i*rh+20;s+=`<text x="${L-10}" y="${y+4}" text-anchor="end" class="${r.hi?"lbl":""}">${esc(r.l)}</text>`;
+    if(r.v==null){s+=`<text x="${x(o.min)+4}" y="${y+4}" style="fill:var(--bad)">${esc(r.note||"diverged")}</text>`;return;}
+    if(r.v2!=null)s+=`<line x1="${x(r.v)}" x2="${x(r.v2)}" y1="${y}" y2="${y}" stroke="${r.c||"var(--s1)"}" stroke-width="6" stroke-linecap="round" opacity="0.6"/>`;
+    s+=`<line x1="${x(o.min)}" x2="${x(r.v)}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><circle cx="${x(r.v)}" cy="${y}" r="${r.hi?7:5.5}" fill="${r.c||(r.hi?"var(--accent)":"var(--base-2)")}" stroke="var(--surface)" stroke-width="2" data-tip="${esc(r.l)}: ${r.v2!=null?r.v.toFixed(3)+" to "+r.v2.toFixed(3):r.v.toFixed(4)}"/>
+      <text x="${x(r.v2??r.v)+10}" y="${y+4}" style="fill:var(--ink)">${r.v2!=null?r.v.toFixed(3)+"–"+r.v2.toFixed(3):r.v.toFixed(r.d??4)}${r.note?" "+esc(r.note):""}</text>`;});
+  if(o.title)s+=`<text x="${L}" y="10" class="lbl" style="font-size:12px">${esc(o.title)}</text>`;
+  return s+"</svg>";}
+
+/* ===================================================== 1 task */
+let exAll=false;
+function renderExcerpt(){const E=DATA.excerpt,S=E.s,n=exAll?S.length:9;
+  $("#exMeta").innerHTML=`Document <code>${E.id}</code> · label <b>${E.label}</b> · ${fmtInt(E.words)} words · ${S.length} sentences · ${fmtInt(E.sci)} SciBERT tokens · ${fmtInt(E.mod)} ModernBERT tokens. Grey number = SciBERT tokens in that sentence.`;
+  $("#exList").innerHTML=S.slice(0,n).map(s=>`<li><span class="tk" data-tip="${s[1]} SciBERT tokens">${s[1]}</span>${esc(s[0])}</li>`).join("");
+  $("#exMore").textContent=exAll?"show fewer":`show all ${S.length} sentences`;}
+$("#exMore").addEventListener("click",()=>{exAll=!exAll;renderExcerpt();});
+function renderClsBars(){const c=DATA.labels,W=820,H=150,L=40,B=26,max=1000,ks=Object.keys(c);const bw=(W-L-10)/ks.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="documents per label">`;
+  [0,250,500,750,1000].forEach(t=>{const y=8+(H-B-8)*(1-t/max);s+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y}" y2="${y}"/><text x="${L-6}" y="${y+4}" text-anchor="end">${t}</text>`;});
+  ks.forEach((k,i)=>{const v=c[k],y=8+(H-B-8)*(1-v/max),x=L+i*bw+bw*0.2;s+=`<rect x="${x}" y="${y}" width="${bw*0.6}" height="${H-B-y}" rx="4" fill="var(--s1)" data-tip="label ${k}: ${v} documents"/><text x="${x+bw*0.3}" y="${H-8}" text-anchor="middle">${k}</text>`;});
+  $("#clsBars").innerHTML=s+"</svg>";}
+
+/* ===================================================== 2 metric */
+const K=11;let CONF,PRF,MACRO,ACC,SUMF;
+const rowSum=i=>CONF[i].reduce((a,b)=>a+b,0), colSum=j=>CONF.reduce((a,r)=>a+r[j],0);
+function initConf(){CONF=DATA.conf;PRF=[...Array(K).keys()].map(k=>{const tp=CONF[k][k],fp=colSum(k)-tp,fn=rowSum(k)-tp,P=tp/(tp+fp),R=tp/(tp+fn);return {tp,fp,fn,P,R,F:2*P*R/(P+R),col:colSum(k),row:rowSum(k)};});
+  SUMF=PRF.reduce((a,x)=>a+x.F,0);MACRO=SUMF/K;ACC=CONF.reduce((a,r,i)=>a+r[i],0)/CONF.flat().reduce((a,b)=>a+b,0);}
+let cmSel=7;
+function confHTML(sel,mode,grp){let h=`<table class="heat" data-grp="${grp}"><tr><th class="corner">true ↓ &nbsp;predicted →</th>`+[...Array(K).keys()].map(j=>`<th data-cm="${j}" class="${j===sel?"on":""}">${j}</th>`).join("")+"</tr>";
+  CONF.forEach((r,i)=>{const rs=rowSum(i);h+=`<tr><th data-cm="${i}" class="${i===sel?"on":""}">${i}</th>`+r.map((v,j)=>{
+    let txt=v,a,c;if(mode==="row"||mode==="err"){txt=(v/rs*100).toFixed(v/rs<0.1?1:0);}
+    if(i===j){c=C1;a=mode==="err"?0:v/910*0.7;if(mode==="err")txt="";}else{c=C2;a=Math.min(1,v/122)*0.85;}
+    const cls=sel==null?"":(i===sel&&j===sel?"tp":i===sel?"inrow":j===sel?"incol":"");
+    return `<td class="${cls}" data-cm="${i}" style="background:${rgba(c,a)}" data-tip="true ${i}, predicted ${j}: <b>${v}</b> documents (${(v/rs*100).toFixed(1)}% of label ${i})">${txt}</td>`;}).join("")+"</tr>";});
+  return h+"</table>";}
+function renderMetric(){const k=cmSel,p=PRF[k];
+  $("#cmTable").innerHTML=confHTML(k,"count","cm");
+  $("#cmCalc").innerHTML=`<div class="kv">
+    <div>label</div><div><b>${k}</b></div>
+    <div>TP</div><div>${p.tp} <span class="muted small">(diagonal cell)</span></div>
+    <div>FP</div><div>${p.col} − ${p.tp} = <b>${p.fp}</b> <span class="muted small">(column ${k}: other labels predicted as ${k})</span></div>
+    <div>FN</div><div>${p.row} − ${p.tp} = <b>${p.fn}</b> <span class="muted small">(row ${k}: label ${k} predicted as something else)</span></div>
+    <div>precision</div><div>${p.tp} / ${p.col} = <b>${p.P.toFixed(3)}</b></div>
+    <div>recall</div><div>${p.tp} / ${p.row} = <b>${p.R.toFixed(3)}</b></div>
+    <div>F1</div><div>2 × ${p.P.toFixed(3)} × ${p.R.toFixed(3)} / (${p.P.toFixed(3)} + ${p.R.toFixed(3)}) = <b>${p.F.toFixed(3)}</b></div></div>
+    <div class="out"><b>macro-F1</b> = mean of 11 F1 = <b>${MACRO.toFixed(4)}</b><br><b>accuracy</b> = ${fmtInt(CONF.reduce((a,r,i)=>a+r[i],0))} / 10,000 = <b>${ACC.toFixed(4)}</b></div>`;
+  const W=820,H=170,L=40,B=26,x0=L,bw=(W-L-10)/K,y=v=>8+(H-B-8)*(1-v);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="F1 per label">`;
+  [0,0.25,0.5,0.75,1].forEach(t=>{s+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+  PRF.forEach((q,i)=>{const x=x0+i*bw+bw*0.2;s+=`<rect x="${x}" y="${y(q.F)}" width="${bw*0.6}" height="${y(0)-y(q.F)}" rx="4" fill="${i===k?"var(--accent)":"var(--base-2)"}" data-cm="${i}" style="cursor:pointer" data-tip="label ${i}: F1 ${q.F.toFixed(3)} (P ${q.P.toFixed(3)}, R ${q.R.toFixed(3)})"/><text x="${x+bw*0.3}" y="${H-8}" text-anchor="middle">${i}</text>`;});
+  s+=`<line x1="${L}" x2="${W-10}" y1="${y(MACRO)}" y2="${y(MACRO)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W-12}" y="${y(MACRO)-5}" text-anchor="end" style="fill:var(--ink)">macro-F1 ${MACRO.toFixed(4)}</text>`;
+  $("#cmBars").innerHTML=`<div class="small muted" style="margin-top:8px">F1 per label (click a bar)</div>`+s+"</svg>";
+  renderWhatIf();}
+document.addEventListener("click",e=>{const c=e.target.closest("#cmTable [data-cm], #cmBars [data-cm]");if(c){cmSel=+c.dataset.cm;renderMetric();}});
+function renderWhatIf(){const x=+$("#wi").value;$("#wiV").textContent=x.toFixed(3);const m=(SUMF-PRF[7].F+x)/K;
+  $("#wiOut").innerHTML=`macro-F1 = (sum of the other ten F1 + ${x.toFixed(3)}) / 11 = <b>${m.toFixed(4)}</b>, a change of <b>${(m-MACRO>=0?"+":"−")}${Math.abs((m-MACRO)*100).toFixed(1)} points</b>. Raising label 7 to about 0.84, like its neighbours, would add about 2 points.`;}
+$("#wi").addEventListener("input",renderWhatIf);
+const IMB=[{n:"always predict A",m:[[90,0,0],[5,0,0],[5,0,0]]},{n:"finds B and C",m:[[86,2,2],[1,4,0],[1,0,4]]},{n:"perfect",m:[[90,0,0],[0,5,0],[0,0,5]]}];
+function renderImb(i){const M=IMB[i].m,cs=j=>M.reduce((a,r)=>a+r[j],0),rs=k=>M[k].reduce((a,b)=>a+b,0);
+  const rows=["A","B","C"].map((nm,k)=>{const tp=M[k][k],P=cs(k)?tp/cs(k):0,R=tp/rs(k),F=P+R?2*P*R/(P+R):0;return {nm,P,R,F};});
+  const acc=(M[0][0]+M[1][1]+M[2][2])/100,mac=rows.reduce((a,r)=>a+r.F,0)/3;
+  $("#imbOut").innerHTML=`<div class="grid2"><table><tr><th>true ↓ / pred →</th><th>A</th><th>B</th><th>C</th></tr>${M.map((r,k)=>`<tr><th>${"ABC"[k]} (${rs(k)})</th>${r.map(v=>`<td class="n">${v}</td>`).join("")}</tr>`).join("")}</table>
+   <table><tr><th>class</th><th class="n">P</th><th class="n">R</th><th class="n">F1</th></tr>${rows.map(r=>`<tr><td>${r.nm}</td><td class="n">${r.P.toFixed(3)}</td><td class="n">${r.R.toFixed(3)}</td><td class="n">${r.F.toFixed(3)}</td></tr>`).join("")}</table></div>
+   <div class="out">accuracy <b>${acc.toFixed(2)}</b> &nbsp;·&nbsp; macro-F1 <b>${mac.toFixed(3)}</b>${i===0?" — accuracy looks fine, macro-F1 exposes that two classes are never found.":i===1?" — accuracy barely moved (0.90 → 0.94), macro-F1 jumped (0.316 → 0.807).":""}</div>`;}
+$$(".imb").forEach(b=>b.addEventListener("click",()=>{$$(".imb").forEach(x=>x.classList.toggle("on",x===b));renderImb(+b.dataset.i);}));
+
+/* ===================================================== 3 long */
+let tkSel="sci";
+function renderLong(){const T=DATA.tokens[tkSel],L=T.L,Hh=T.hist,W=820,H=200,LM=48,B=30,max=Math.max(...Hh),bw=(W-LM-10)/Hh.length,y=v=>10+(H-B-10)*(1-v/max);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="document length histogram">`;
+  for(let t=0;t<=max;t+=Math.ceil(max/4/100)*100){s+=`<line class="grid" x1="${LM}" x2="${W-10}" y1="${y(t)}" y2="${y(t)}"/><text x="${LM-6}" y="${y(t)+4}" text-anchor="end">${fmtInt(t)}</text>`;}
+  Hh.forEach((v,i)=>{const lo=i*100,hi=lo+99,last=i===Hh.length-1,c=hi<=L?"var(--s3)":(last?(4*L<3000?"var(--bad)":"var(--s1)"):(hi<=4*L?"var(--s1)":"var(--bad)"));
+    s+=`<rect x="${LM+i*bw+1}" y="${y(v)}" width="${bw-2}" height="${Math.max(0,y(0)-y(v))}" rx="2" fill="${c}" data-tip="${last?"3,000+":fmtInt(lo)+"–"+fmtInt(hi)} tokens: <b>${fmtInt(v)}</b> documents"/>`;
+    if(i%5===0)s+=`<text x="${LM+i*bw}" y="${H-10}" text-anchor="middle">${fmtInt(lo)}</text>`;});
+  s+=`<text x="${W-10}" y="${H-10}" text-anchor="end">3,000+</text>`;
+  const xL=LM+L/100*bw;s+=`<line x1="${xL}" x2="${xL}" y1="6" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${xL+4}" y="16" style="fill:var(--ink)">L = ${fmtInt(L)}</text>`;
+  if(4*L<3000){const x4=LM+4*L/100*bw;s+=`<line x1="${x4}" x2="${x4}" y1="6" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${x4+4}" y="16" style="fill:var(--ink)">4L = ${fmtInt(4*L)}</text>`;}
+  $("#lenHist").innerHTML=s+"</svg>";
+  const w=T.windows;$("#lenStats").innerHTML=`<table class="full"><tr><th class="n">median</th><th class="n">90%</th><th class="n">95%</th><th class="n">99%</th><th class="n">max</th><th class="n">longer than one window (${fmtInt(L)})</th><th class="n">fully covered by 4 windows</th></tr>
+   <tr><td class="n">${fmtInt(T.p50)}</td><td class="n">${fmtInt(T.p90)}</td><td class="n">${fmtInt(T.p95)}</td><td class="n">${fmtInt(T.p99)}</td><td class="n">${fmtInt(T.max)}</td><td class="n">${(T.over_L*100).toFixed(2)}%</td><td class="n">${(T.covered_by_4*100).toFixed(2)}%</td></tr></table>
+   <div class="small muted">Windows per document at test time: ${[1,2,3,4].map(k=>`${k}: ${fmtInt(w[k]||0)}`).join(" · ")}.${tkSel==="sci"?" Only 2 of 10,000 documents fit into one SciBERT window.":""}</div>`;}
+toggleGroup(".tkz",b=>{tkSel=b.dataset.t;renderLong();});
+function renderCost(){const Ts=[512,1024,1536,2048,8192],W=820,L=90,H=Ts.length*28+10,max=Math.log2(256)+1;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="relative attention cost">`;
+  Ts.forEach((t,i)=>{const r=(t/512)**2,w=(W-L-120)*Math.log2(r+1)/Math.log2(257),y=i*28+8;
+    s+=`<text x="${L-8}" y="${y+14}" text-anchor="end" class="${t===1024?"lbl":""}">${fmtInt(t)}</text><rect x="${L}" y="${y}" width="${Math.max(3,w)}" height="18" rx="4" fill="${t===1024?"var(--accent)":"var(--base-2)"}" data-tip="${fmtInt(t)} tokens: (${t}/512)² = ${r}× the attention work of 512"/><text x="${L+Math.max(3,w)+8}" y="${y+14}" style="fill:var(--ink)">${r}×</text>`;});
+  $("#costBars").innerHTML=s+`</svg><div class="small muted">Bar length on a log scale; the label gives the real ratio.</div>`;}
+
+/* ===================================================== 4 windows */
+let EX,EXN,tv;
+function tvInit(){EX=DATA.excerpt.s.map(s=>s[1]);EXN=EX.reduce((a,b)=>a+b,0);tv={order:[...EX.keys()],start:null,coin:null,seen:new Array(EX.length).fill(0),draws:0};}
+function tvDraw(){const L=510;tv.coin=Math.random()<0.5;tv.order=[...EX.keys()];
+  if(tv.coin){for(let i=tv.order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tv.order[i],tv.order[j]]=[tv.order[j],tv.order[i]];}}
+  tv.start=Math.floor(Math.random()*(EXN-L+1));let cum=0;tv.inside=[];
+  tv.order.forEach(i=>{const a=cum,b=cum+EX[i];if(b>tv.start&&a<tv.start+L){tv.seen[i]++;tv.inside.push(i+1);}cum=b;});tv.draws++;}
+function renderTV(){const L=510,W=860,H=78,sc=(W-20)/EXN;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="training view">`;let cum=0;
+  tv.order.forEach(i=>{const x=10+cum*sc,w=EX[i]*sc;s+=`<rect x="${x}" y="22" width="${Math.max(0.5,w-0.6)}" height="30" fill="${rgba(C1,i%2?0.28:0.5)}" data-tip="sentence ${i+1} (original order) · ${EX[i]} tokens"/>`;
+    if(w>16)s+=`<text x="${x+w/2}" y="41" text-anchor="middle" style="font-size:10.5px;fill:var(--ink)">${i+1}</text>`;cum+=EX[i];});
+  if(tv.start!=null){const x=10+tv.start*sc;s+=`<rect x="${x}" y="16" width="${L*sc}" height="42" fill="none" stroke="var(--s2)" stroke-width="3" rx="4"/><text x="${x}" y="12" style="fill:var(--s2);font-weight:600">window: tokens ${fmtInt(tv.start)}–${fmtInt(tv.start+L-1)}</text>`;}
+  s+=`<text x="10" y="72">0</text><text x="${W-10}" y="72" text-anchor="end">${fmtInt(EXN)} tokens</text>`;
+  $("#tvSvg").innerHTML=s+"</svg>";
+  $("#tvText").innerHTML=tv.start==null?"Press the button: a coin decides whether to shuffle, then a random 510-token window is cut.":
+    `Draw ${tv.draws}: coin = <b>${tv.coin?"heads → sentences shuffled":"tails → original order"}</b>; window starts at token ${fmtInt(tv.start)} (any start from 0 to ${fmtInt(EXN-L)} is equally likely). It contains (parts of) sentences ${tv.inside.slice().sort((a,b)=>a-b).join(", ")}. The cut can fall mid-sentence.`;
+  const mx=Math.max(1,...tv.seen),H2=40;let c=`<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="coverage">`;cum=0;
+  EX.forEach((t,i)=>{const x=10+cum*sc,w=t*sc;c+=`<rect x="${x}" y="4" width="${Math.max(0.5,w-0.6)}" height="22" fill="${tv.seen[i]?rgba(C2,0.15+0.85*tv.seen[i]/mx):"var(--surface-3)"}" data-tip="sentence ${i+1}: inside the window in ${tv.seen[i]} of ${tv.draws} draws"/>`;cum+=t;});
+  $("#tvCov").innerHTML=c+"</svg>";}
+$("#tvDraw").addEventListener("click",()=>{tvDraw();renderTV();});
+$("#tvDraw20").addEventListener("click",()=>{for(let i=0;i<20;i++)tvDraw();renderTV();});
+$("#tvReset").addEventListener("click",()=>{tvInit();renderTV();});
+const rhe=x=>{const f=Math.floor(x),d=x-f;if(Math.abs(d-0.5)>1e-9)return Math.round(x);return f%2===0?f:f+1;};
+function evalStarts(n,L,maxw=4){if(n<=L)return [0];const k=Math.max(1,Math.min(maxw,Math.ceil(n/L)));if(k===1)return [0];return [...Array(k).keys()].map(i=>rhe(i*(n-L)/(k-1)));}
+let ivL=510;
+function renderIV(){const n=+$("#ivN").value;$("#ivNv").textContent=fmtInt(n);const L=ivL,st=evalStarts(n,L),wl=Math.min(n,L),W=860,rows=st.length,H=40+rows*22+24,sc=(W-20)/n;
+  const cov=new Uint8Array(n);st.forEach(a=>{for(let i=a;i<Math.min(n,a+wl);i++)cov[i]=1;});const unc=n-cov.reduce((a,b)=>a+b,0);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="inference windows">`;
+  s+=`<rect x="10" y="8" width="${n*sc}" height="22" rx="4" fill="${rgba(C3,0.35)}"/>`;
+  let i=0;while(i<n){if(!cov[i]){let j=i;while(j<n&&!cov[j])j++;s+=`<rect x="${10+i*sc}" y="8" width="${(j-i)*sc}" height="22" fill="var(--bad)" data-tip="tokens ${fmtInt(i)}–${fmtInt(j-1)}: no window reads these"/>`;i=j;}else i++;}
+  s+=`<text x="12" y="23" style="fill:var(--ink);font-size:11.5px">document: ${fmtInt(n)} tokens</text>`;
+  st.forEach((a,k)=>{const y=38+k*22;s+=`<rect x="${10+a*sc}" y="${y}" width="${wl*sc}" height="16" rx="4" fill="${rgba(C1,0.75)}" data-tip="window ${k+1}: tokens ${fmtInt(a)}–${fmtInt(a+wl-1)}"/><text x="${10+a*sc+4}" y="${y+12}" style="fill:#fff;font-size:11px">window ${k+1} @ ${fmtInt(a)}</text>`;});
+  $("#ivSvg").innerHTML=s+"</svg>";
+  const ov=st.slice(1).map((a,k)=>L-(a-st[k]));
+  $("#ivText").innerHTML=n<=L?`The document fits: one window holds all ${fmtInt(n)} tokens (it is padded inside its batch).`:
+    `k = min(4, ⌈${fmtInt(n)} / ${fmtInt(L)}⌉) = <b>${st.length}</b> windows starting at <b>${st.map(fmtInt).join(", ")}</b>. `+
+    (unc?`<span class="no">${fmtInt(unc)} tokens (${(unc/n*100).toFixed(1)}%) are not read</span>: the document is longer than 4 × ${fmtInt(L)} = ${fmtInt(4*L)}.`:
+    `Every token is read${ov.some(o=>o>0)?`; neighbouring windows overlap by ${[...new Set(ov.map(o=>Math.max(0,o)))].map(fmtInt).join(" / ")} tokens`:""}.`);}
+$("#ivN").addEventListener("input",renderIV);
+toggleGroup(".ivl",b=>{ivL=+b.dataset.l;renderIV();});
+const AVG={cls:["5","6","7","other"],w:[{n:"window 1",p:[0.15,0.25,0.55,0.05]},{n:"window 2 (a methods paragraph)",p:[0.40,0.33,0.22,0.05]},{n:"window 3",p:[0.10,0.22,0.63,0.05]}]};
+let avgOn=[true,true,true];
+function renderAvg(){const on=AVG.w.filter((_,i)=>avgOn[i]);const mean=AVG.cls.map((_,c)=>on.length?on.reduce((a,w)=>a+w.p[c],0)/on.length:0);const best=mean.indexOf(Math.max(...mean));
+  const bar=(p,hi)=>`<span style="display:inline-flex;gap:2px;vertical-align:middle">${p.map((v,c)=>`<span title="" data-tip="label ${AVG.cls[c]}: ${v.toFixed(2)}" style="display:inline-block;width:${Math.max(2,v*220)}px;height:14px;border-radius:3px;background:${c===2?"var(--s1)":c===0?"var(--s2)":c===1?"var(--s3)":"var(--base-2)"};opacity:${hi?1:0.8}"></span>`).join("")}</span>`;
+  $("#avgBox").innerHTML=`<div class="legend"><span><i style="background:var(--s2)"></i>label 5</span><span><i style="background:var(--s3)"></i>label 6</span><span><i style="background:var(--s1)"></i>label 7</span><span><i style="background:var(--base-2)"></i>other</span></div>`+
+   AVG.w.map((w,i)=>`<div style="margin:4px 0"><label class="ctl"><input type="checkbox" data-avg="${i}" ${avgOn[i]?"checked":""}> ${w.n}</label> ${bar(w.p)} <span class="small mono">${w.p.map(v=>v.toFixed(2)).join(" / ")}</span></div>`).join("")+
+   `<div class="out">mean of the ticked windows: ${bar(mean,true)} <span class="mono small">${mean.map(v=>v.toFixed(2)).join(" / ")}</span> → predicted label <b>${on.length?AVG.cls[best]:"—"}</b></div>`;}
+document.addEventListener("change",e=>{const c=e.target.closest("[data-avg]");if(c){avgOn[+c.dataset.avg]=c.checked;renderAvg();}});
+
+/* ===================================================== 5 batch */
+let pcSel=0;
+function renderPieces(){const P=DATA.pieces;$("#pcBtns").innerHTML=P.map((p,i)=>`<button class="${i===pcSel?"on":""}" data-pc="${i}">sentence ${i+1}</button>`).join(" ");
+  const p=P[pcSel];const sci=p.sci.map(t=>`<span class="pc ${t.startsWith("##")?"cont":""}">${esc(t)}</span>`).join("");
+  const mod=p.mod.map((t,i)=>`<span class="pc ${i>0&&!t.startsWith("Ġ")&&/^[A-Za-z0-9]/.test(t)?"cont":""}">${esc(t.replace(/^Ġ/,"␣"))}</span>`).join("");
+  $("#pcOut").innerHTML=`<p class="small" style="margin:8px 0">“${esc(p.text)}”</p>
+   <div><b>SciBERT WordPiece</b> · ${p.sci.length} tokens · <span class="small muted">highlighted = continues a word (<code>##</code>)</span></div><div>${sci}</div>
+   <div style="margin-top:8px"><b>ModernBERT byte-level BPE</b> · ${p.mod.length} tokens · <span class="small muted">␣ = Ġ (a space: a new word starts); highlighted = continues a word</span></div><div>${mod}</div>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(b){pcSel=+b.dataset.pc;renderPieces();}});
+const BATCHES=[{L:510,lens:[510,510,510,510],t:"Four SciBERT training windows: every document is longer than 510 tokens, so every window is exactly 510."},
+ {L:1022,lens:[1022,455,1022,700],t:"Random order in the 1,024 family: short documents sit next to full windows and get padded up to 1,024."},
+ {L:1022,lens:[700,690,660,640],t:"Grouped by length (<code>make_batches</code>): similar lengths share a batch, so little padding is wasted."}];
+let cbSel=0;
+function renderCB(){const c=BATCHES[cbSel],m=Math.max(...c.lens)+2,W=860,rh=30,H=c.lens.length*rh*1.6+10,sc=(W-130)/1024;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="padded batch">`;let pad=0;
+  c.lens.forEach((n,i)=>{const y=6+i*rh*1.6,x0=120;s+=`<text x="${x0-8}" y="${y+15}" text-anchor="end">window ${i+1} (${n})</text>`;
+    s+=`<rect x="${x0}" y="${y}" width="${Math.max(3,sc*1)}" height="20" fill="var(--warn)" data-tip="[CLS]"/>`;
+    s+=`<rect x="${x0+sc}" y="${y}" width="${n*sc}" height="20" fill="${rgba(C1,0.6)}" data-tip="${n} text tokens"/>`;
+    s+=`<rect x="${x0+sc*(n+1)}" y="${y}" width="${Math.max(3,sc)}" height="20" fill="var(--warn)" data-tip="[SEP]"/>`;
+    const p=m-(n+2);pad+=p;if(p>0)s+=`<rect x="${x0+sc*(n+2)}" y="${y}" width="${p*sc}" height="20" fill="var(--surface-3)" stroke="var(--line)" data-tip="${p} [PAD] tokens"/>`;
+    s+=`<rect x="${x0}" y="${y+23}" width="${(n+2)*sc}" height="5" fill="var(--good)" data-tip="attention_mask = 1"/>`;if(p>0)s+=`<rect x="${x0+sc*(n+2)}" y="${y+23}" width="${p*sc}" height="5" fill="var(--base-2)" data-tip="attention_mask = 0"/>`;});
+  $("#cbSvg").innerHTML=s+"</svg>";const tot=m*c.lens.length;
+  $("#cbText").innerHTML=`${c.t}<br>Padded length ${fmtInt(m)} · ${fmtInt(tot)} token slots · <b>${fmtInt(pad)} padding (${(pad/tot*100).toFixed(1)}%)</b>. At this length the 8,192-token budget allows up to ${Math.min(32,Math.floor(8192/m))} windows per batch.
+   <span class="legend" style="display:inline-flex;margin-left:6px"><span><i style="background:var(--warn)"></i>[CLS] / [SEP]</span><span><i style="background:var(--good)"></i>mask 1</span><span><i style="background:var(--base-2)"></i>mask 0 ([PAD])</span></span>`;}
+toggleGroup(".cb",b=>{cbSel=+b.dataset.c;renderCB();});
+
+/* ===================================================== 6 encoder */
+const MT=["[CLS]","track","counting","is","[SEP]","[PAD]","[PAD]"];let mMode="enc",mRowSel=0;
+const MS=(()=>{const r=rng(66);return MT.map(()=>MT.map(()=>Math.round((r()*4-2)*100)/100));})();
+function mAllowed(i,j){if(mMode==="dec"&&j>i)return false;if($("#mPad").checked&&MT[j]==="[PAD]")return false;return true;}
+function renderMask(){let h=`<table class="heat"><tr><th class="corner">query ↓ &nbsp;key →</th>${MT.map((t,j)=>`<th style="font-size:11px">${j}<br>${esc(t)}</th>`).join("")}</tr>`;
+  MT.forEach((t,i)=>{h+=`<tr><th data-mr="${i}" class="${i===mRowSel?"on":""}" style="font-size:11px;text-align:right;padding-right:6px">${i} ${esc(t)}</th>`+MT.map((_,j)=>{const ok=mAllowed(i,j);
+    return `<td data-mr="${i}" style="background:${ok?rgba(C1,i===mRowSel?0.6:0.25):"var(--surface-3)"};${i===mRowSel?"outline:2px solid var(--accent);outline-offset:-2px":""}" data-tip="row ${i} (${esc(t)}) reading column ${j} (${esc(MT[j])}): ${ok?"allowed":"blocked → −∞"}">${ok?"":"−∞"}</td>`;}).join("")+"</tr>";});
+  $("#mGrid").innerHTML=h+"</table>";
+  const sc=MS[mRowSel].map((v,j)=>mAllowed(mRowSel,j)?v:-Infinity),w=softmax(sc);
+  $("#mRow").innerHTML=`<b>Row ${mRowSel}: ${esc(MT[mRowSel])}</b> <span class="chip toy">toy scores</span><table>${MT.map((t,j)=>`<tr style="${sc[j]===-Infinity?"opacity:.4":""}"><td class="mono">${esc(t)}</td><td class="n mono">${sc[j]===-Infinity?"−∞":f2(sc[j])}</td><td><span style="display:inline-block;height:10px;width:${Math.round(w[j]*140)}px;background:var(--s1);border-radius:0 3px 3px 0"></span> ${w[j].toFixed(3)}</td></tr>`).join("")}</table>
+   <div class="muted">${MT[mRowSel]==="[PAD]"?"A [PAD] row is computed anyway, but its output is never used.":mMode==="dec"?"Causal: this token cannot read anything to its right.":mRowSel===0?"[CLS] reads every real token: that is how it summarises the window.":"Every real token reads the whole window, left and right."} Weights sum to 1 over the allowed keys.</div>`;}
+document.addEventListener("click",e=>{const r=e.target.closest("[data-mr]");if(r){mRowSel=+r.dataset.mr;renderMask();}});
+toggleGroup(".mmode",b=>{mMode=b.dataset.m;renderMask();});$("#mPad").addEventListener("change",renderMask);
+let hFam="sci";
+function renderHead(){const sci=hFam==="sci";
+  const steps=sci?[["[CLS] vector","768 numbers from the last layer",""],["pooler.dense + tanh","768 → 768 (pretrained, retrained in full)","new"],["dropout","",""],["classifier","768 → 11 (new, random at start)","new"],["softmax","11 probabilities",""]]
+                 :[["[CLS] vector","768 (classifier_pooling = \"cls\")",""],["head.dense → GELU","768 → 768 (new)","new"],["head.norm","LayerNorm (new)","new"],["classifier","768 → 11 (new)","new"],["softmax","11 probabilities",""]];
+  $("#headFlow").innerHTML=`<div class="flow">${steps.map((s,i)=>`${i?'<span class="arr">→</span>':""}<div class="step ${s[2]}"><b>${s[0]}</b>${s[1]}</div>`).join("")}</div>`;
+  const run=DATA.runs[sci?"teacher_specter2_fold0":"teacher_gte_fold0"];
+  $("#headMiss").innerHTML=`Your log for <code>${sci?"specter2":"gte-modernbert"}</code> lists as MISSING (newly initialised): ${run.miss.map(m=>`<code>${esc(m)}</code>`).join(", ")}. <span class="chip real">real</span>`;}
+toggleGroup(".hfam",b=>{hFam=b.dataset.f;renderHead();});
+
+/* ===================================================== 7 LoRA */
+const LMAT={sci:{L:12,tot:109.9,mats:[["attention.self.query",768,768],["attention.self.key",768,768],["attention.self.value",768,768],["attention.output.dense",768,768],["intermediate.dense",768,3072],["output.dense",3072,768]],frozen:["attention.output.LayerNorm","output.LayerNorm"],head:[["pooler.dense",590592],["classifier",8459]],emb:"embeddings (31,090-token vocabulary + 512 positions)"},
+ long:{L:22,tot:149.6,mats:[["attn.Wqkv",768,2304],["attn.Wo",768,768],["mlp.Wi",768,2304],["mlp.Wo",1152,768]],frozen:["attn_norm","mlp_norm"],head:[["head.dense + head.norm",590592],["classifier",8459]],emb:"embeddings (about 50k tokens; rotary positions)"}};
+let loFam="sci",loR=16;
+function renderLora(){const F=LMAT[loFam],r=loR;
+  $("#rBtns").innerHTML=[4,8,16,32,64].map(v=>`<button class="${v===r?"on":""}" data-lr="${v}">${v}</button>`).join(" ");
+  const chip=(t,c,tipx)=>`<span class="pc" style="background:${c==="g"?"var(--good-soft)":c==="w"?"var(--warn-soft)":"var(--surface-3)"};border:1px solid ${c==="g"?"var(--good)":c==="w"?"var(--warn)":"var(--line)"};color:${c==="g"?"var(--good)":c==="w"?"var(--warn)":"var(--ink-2)"}" data-tip="${esc(tipx)}">${esc(t)}</span>`;
+  $("#loMap").innerHTML=`<div class="small"><b>one encoder layer, × ${F.L}</b></div><div>${F.mats.map(m=>chip(`${m[0]} ${fmtInt(m[1])}→${fmtInt(m[2])}`,"g",`LoRA: r × (${fmtInt(m[1])} + ${fmtInt(m[2])}) = ${fmtInt(r*(m[1]+m[2]))} weights`)).join("")}${F.frozen.map(n=>chip(n,"f","frozen")).join("")}</div>
+    <div class="small" style="margin-top:6px"><b>outside the layers</b></div><div>${chip(F.emb,"f","frozen")}${F.head.map(h=>chip(h[0],"w",`trained in full: ${fmtInt(h[1])} weights`)).join("")}</div>`;
+  let per=0;const rows=F.mats.map(m=>{const v=r*(m[1]+m[2]);per+=v;return `<tr><td class="mono">${m[0]}</td><td class="n">${fmtInt(m[1])} → ${fmtInt(m[2])}</td><td class="n mono">${r} × (${fmtInt(m[1])} + ${fmtInt(m[2])})</td><td class="n">${fmtInt(v)}</td></tr>`;}).join("");
+  const head=F.head.reduce((a,h)=>a+h[1],0),tot=per*F.L+head;
+  $("#loCalc").innerHTML=`<table class="full" style="margin-top:8px"><tr><th>matrix</th><th class="n">in → out</th><th class="n">r·(d_in + d_out)</th><th class="n">LoRA weights</th></tr>${rows}
+    <tr><td><b>one layer</b></td><td></td><td></td><td class="n"><b>${fmtInt(per)}</b></td></tr>
+    <tr><td>× ${F.L} layers</td><td></td><td></td><td class="n">${fmtInt(per*F.L)}</td></tr>
+    <tr><td>+ head, trained in full</td><td></td><td class="n mono">${F.head.map(h=>fmtInt(h[1])).join(" + ")}</td><td class="n">${fmtInt(head)}</td></tr>
+    <tr><td><b>trainable in total</b></td><td></td><td class="n">${(tot/(F.tot*1e6)*100).toFixed(2)}% of ${F.tot}M</td><td class="n"><b>${fmtInt(tot)}</b></td></tr></table>
+    <div class="small muted">${r===16?`Matches your log: ${loFam==="sci"?"3.25M (2.96%), 72 LoRA targets":"3.98M (2.66%), 88 LoRA targets"}.`:"You used r = 16."}</div>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lr]");if(b){loR=+b.dataset.lr;renderLora();}});
+toggleGroup(".lfam",b=>{loFam=b.dataset.f;renderLora();});
+function renderMiss(){const a=DATA.runs.teacher_specter2_fold0.miss,b=DATA.runs.teacher_gte_fold0.miss;
+  $("#missBox").innerHTML=`<div class="small">From <code>logs/teacher_*.log</code>, the line Transformers prints when it builds the model:</div>
+  <pre>specter2 (SciBERT family)   MISSING: ${a.join(", ")}
+gte-modernbert (1,024)      MISSING: ${b.join(", ")}</pre>
+  <div class="small">"MISSING" = not in the pretrained checkpoint, so <b>newly initialised at random</b>. A random head must be trained completely, and it must be saved with the adapter or the saved model would be useless.</div>`;}
+
+/* ===================================================== 8 step */
+const PZ=[{id:"zg",t:"opt.zero_grad()"},{id:"fw",t:"logits = model(ids, att)  # autocast fp16"},{id:"ls",t:"loss = loss_fn(logits.float(), y)"},{id:"bw",t:"scaler.scale(loss).backward()"},
+  {id:"us",t:"scaler.unscale_(opt)"},{id:"cl",t:"clip_grad_norm_(params, 1.0)"},{id:"st",t:"scaler.step(opt)"},{id:"up",t:"scaler.update()"}];
+const PRE={fw:[],ls:["fw"],zg:[],bw:["ls","zg"],us:["bw"],cl:["us"],st:["cl"],up:["st"]};
+const WHY={fw:"",ls:"There are no logits yet: run the forward pass first.",bw:"Backward needs a loss to differentiate, and old gradients must be zeroed first, or this step's gradients are added onto the last step's.",
+  us:"Nothing to unscale yet: backward hasn't produced gradients.",cl:"Clipping scaled gradients would clip at a norm 65,536 times too large: unscale first.",st:"Clip first: the step must use the clipped gradients.",up:"update() adjusts the scale after seeing whether this step overflowed, so it comes after step()."};
+let pz=[],pzOrder=[];
+function pzReset(){pz=[];const r=rng(Date.now()%100000);pzOrder=PZ.map(p=>p.id).sort(()=>r()-0.5);$("#pzMsg").innerHTML="";renderPZ();}
+function renderPZ(){$("#pzSeq").innerHTML=pz.map((id,i)=>`<span>${i+1}. ${esc(PZ.find(p=>p.id===id).t)}</span>`).join("")||`<span style="background:none;border:none;color:var(--ink-3)">click the first operation below</span>`;
+  $("#pzBtns").innerHTML=pzOrder.filter(id=>!pz.includes(id)).map(id=>`<button data-pz="${id}">${esc(PZ.find(p=>p.id===id).t)}</button>`).join("");}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pz]");if(!b)return;const id=b.dataset.pz;
+  if(id==="zg"&&pz.includes("bw")){$("#pzMsg").innerHTML=`<span class="no">Too late:</span> zeroing now would wipe the gradients you just computed.`;return;}
+  const miss=PRE[id].filter(p=>!pz.includes(p));if(miss.length){$("#pzMsg").innerHTML=`<span class="no">Not yet:</span> ${WHY[id]}`;return;}
+  pz.push(id);$("#pzMsg").innerHTML=pz.length===8?`<span class="ok">Correct.</span> Your notebook does exactly this, with <code>zero_grad</code> placed right before <code>backward</code>: any place before backward works.`:`<span class="ok">✓</span>`;renderPZ();});
+$("#pzReset").addEventListener("click",pzReset);
+function fp16(x){if(!isFinite(x))return x;const a=Math.abs(x),sg=Math.sign(x);if(a>=65520)return sg*Infinity;if(a<2**-25)return 0;if(a<2**-14){const q=2**-24;return sg*Math.round(a/q)*q;}const e=Math.floor(Math.log2(a)),q=2**(e-10);return sg*Math.round(a/q)*q;}
+function renderFP(){const e=+$("#fpE").value,g=10**e,S=65536;$("#fpV").textContent=g.toExponential(2).replace("e-","e−");
+  const h=fp16(g),hs=fp16(g*S),back=hs/S;const fmt=v=>!isFinite(v)?"<span class='no'>Inf (overflow)</span>":v===0?"<span class='no'>0 (lost)</span>":v.toExponential(3).replace("e-","e−");
+  $("#fpOut").innerHTML=`<table class="full"><tr><th></th><th class="n">value</th><th>verdict</th></tr>
+   <tr><td>the true gradient (fp32)</td><td class="n mono">${g.toExponential(3).replace("e-","e−")}</td><td></td></tr>
+   <tr><td>stored in fp16 directly</td><td class="n mono">${fmt(h)}</td><td>${h===0?'<span class="no">underflow: the update would be 0</span>':Math.abs(h-g)/g>0.01?'<span class="warnc">kept, but imprecise (subnormal)</span>':'<span class="ok">kept</span>'}</td></tr>
+   <tr><td>loss scaled × 65,536, gradient in fp16</td><td class="n mono">${fmt(hs)}</td><td>${!isFinite(hs)?'<span class="no">overflow: scaler.step skips this step, update() halves the scale</span>':'<span class="ok">representable</span>'}</td></tr>
+   <tr><td>after <code>unscale_</code> (÷ 65,536, in fp32)</td><td class="n mono">${isFinite(back)?back.toExponential(3).replace("e-","e−"):"—"}</td><td>${isFinite(back)&&back!==0?'<span class="ok">the small gradient survives</span>':""}</td></tr></table>
+   <div class="small muted">fp16: largest value 65,504; smallest normal 6.1e−5; smallest subnormal 6.0e−8. Below about 3e−8 a value becomes 0.</div>`;}
+$("#fpE").addEventListener("input",renderFP);
+
+/* ===================================================== 9 lr */
+const lrS=p=>p<0.06?p/0.06:0.5*(1+Math.cos(Math.PI*Math.min(1,(p-0.06)/0.94)));
+function renderLR(){const p=+$("#lrP").value;$("#lrPv").textContent=p.toFixed(3);const v=3e-4*lrS(p);
+  $("#lrCalc").innerHTML=p<0.06?`warm-up: 3e-4 × ${p.toFixed(3)} / 0.06 = <b>${v.toExponential(3)}</b>`:
+    `cosine: 3e-4 × ½ × (1 + cos(π × (${p.toFixed(3)} − 0.06) / 0.94)) = 3e-4 × ½ × (1 + cos(${(Math.PI*(p-0.06)/0.94).toFixed(3)})) = <b>${v.toExponential(3)}</b>`;
+  const W=820,H=230,L=60,B=30,x=q=>L+(W-L-12)*q,y=q=>10+(H-B-10)*(1-q/3.2e-4);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="learning rate schedule">`;
+  [0,1e-4,2e-4,3e-4].forEach(t=>{s+=`<line class="grid" x1="${L}" x2="${W-12}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${t?t.toExponential(0):"0"}</text>`;});
+  [0,0.06,0.25,0.5,0.75,1].forEach(t=>{s+=`<text x="${x(t)}" y="${H-10}" text-anchor="middle">${t}</text>`;});
+  Object.values(DATA.runs).forEach(r=>r.c.forEach(c=>{s+=`<circle cx="${x(c[0])}" cy="${y(c[2])}" r="2.6" fill="${FAMC(r.fam)}" opacity="0.7"/>`;}));
+  const pts=[];for(let q=0;q<=1.0001;q+=0.005)pts.push(`${x(q)},${y(3e-4*lrS(q))}`);s+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  s+=`<line x1="${x(p)}" x2="${x(p)}" y1="10" y2="${H-B}" stroke="var(--accent)" stroke-dasharray="4 3"/><circle cx="${x(p)}" cy="${y(v)}" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+  s+=`<text x="${W-12}" y="${H-10}" text-anchor="end">progress p</text>`;
+  $("#lrSvg").innerHTML=s+"</svg>";}
+$("#lrP").addEventListener("input",renderLR);
+function renderPG(){const m=+$("#pgM").value;$("#pgMv").textContent=m;const docs=8.83*60*m,ds=docs/(8*6666),ts=m/40,p=Math.min(1,Math.max(ds,ts));
+  const bar=(v,c,l)=>`<div class="barrow" style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:190px;text-align:right" class="small">${l}</span><span style="display:inline-block;height:14px;width:${Math.round(Math.min(1,v)*420)}px;background:${c};border-radius:0 4px 4px 0"></span><span class="mono small">${v.toFixed(3)}</span></div>`;
+  $("#pgOut").innerHTML=bar(ds,"var(--base-2)",`data share: ${fmtInt(docs)} docs / (8 × 6,666)`)+bar(ts,"var(--s2)",`time share: ${m} / 40 min`)+
+   `<div class="small">progress = max = <b>${p.toFixed(3)}</b> → lr = <b>${(3e-4*lrS(p)).toExponential(2)}</b>. ${ts>=ds?"The clock wins: at about 8.8 documents per second the teacher can never finish 8 epochs in 40 minutes (it reaches 3.2).":""}</div>`;}
+$("#pgM").addEventListener("input",renderPG);
+let lsRole="teacher";
+function renderLossC(){const runs=Object.entries(DATA.runs).filter(([k,r])=>r.role===lsRole),W=820,H=240,L=50,B=30,ymin=0.5,ymax=2.5,x=q=>L+(W-L-150)*q,y=v=>10+(H-B-10)*(1-(Math.min(ymax,v)-ymin)/(ymax-ymin));
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="training loss curves">`;
+  [0.5,1,1.5,2,2.5].forEach(t=>{s+=`<line class="grid" x1="${L}" x2="${W-150}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+  [0,0.25,0.5,0.75,1].forEach(t=>{s+=`<text x="${x(t)}" y="${H-10}" text-anchor="middle">${t}</text>`;});
+  const ends=[];runs.forEach(([k,r])=>{const pts=r.c.map(c=>`${x(c[0])},${y(c[1])}`).join(" ");s+=`<polyline points="${pts}" fill="none" stroke="${FAMC(r.fam)}" stroke-width="2" opacity="0.85" data-tip="${k}"/>`;
+    const last=r.c[r.c.length-1];ends.push([y(last[1]),`${r.enc} f${r.fold} · ${last[1].toFixed(2)}`,FAMC(r.fam)]);});
+  ends.sort((a,b)=>a[0]-b[0]);const ys=[];ends.forEach((e,i)=>ys.push(Math.max(e[0],i?ys[i-1]+13:-99)));const lim=H-B-6;for(let i=ys.length-1;i>=0;i--)ys[i]=Math.min(ys[i],lim-(ys.length-1-i)*13);
+  ends.forEach((e,i)=>{s+=`<text x="${W-146}" y="${ys[i]+4}" style="fill:var(--ink);font-size:11.5px"><tspan style="fill:${e[2]}">●</tspan> ${esc(e[1])}</text>`;});
+  s+=`<text x="${W-150}" y="${H-10}" text-anchor="end">progress</text>`;
+  $("#lossSvg").innerHTML=s+"</svg>";}
+toggleGroup(".lsr",b=>{lsRole=b.dataset.r;renderLossC();});
+
+/* ===================================================== 10 loss */
+function vbars11(vals,hi,lab){const W=820,H=150,L=40,B=26,bw=(W-L-10)/vals.length,y=v=>8+(H-B-8)*(1-v);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(lab)}">`;[0,0.5,1].forEach(t=>{s+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;});
+  vals.forEach((v,i)=>{const x=L+i*bw+bw*0.2;s+=`<rect x="${x}" y="${y(v)}" width="${bw*0.6}" height="${Math.max(0.5,y(0)-y(v))}" rx="3" fill="${hi.includes(i)?"var(--accent)":"var(--base-2)"}" data-tip="label ${i}: ${v.toFixed(4)}"/><text x="${x+bw*0.3}" y="${H-8}" text-anchor="middle">${i}</text>`;
+    if(hi.includes(i))s+=`<text x="${x+bw*0.3}" y="${y(v)-4}" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">${v.toFixed(3)}</text>`;});return s+"</svg>";}
+const smooth=(e,k)=>[...Array(K).keys()].map(i=>(i===k?1-e:0)+e/K);
+const H_=t=>-t.reduce((a,v)=>a+(v>0?v*Math.log(v):0),0);
+function renderEps(){const e=+$("#eps").value;$("#epsV").textContent=e.toFixed(2);const t=smooth(e,7);
+  $("#epsOut").innerHTML=vbars11(t,[7],"smoothed target")+`<div class="small">true class 7: 1 − ${e.toFixed(2)} + ${e.toFixed(2)}/11 = <b>${t[7].toFixed(4)}</b>; every other class: ${e.toFixed(2)}/11 = <b>${t[0].toFixed(4)}</b>. Lowest possible cross-entropy = entropy of this target = <b>${H_(t).toFixed(3)}</b>.</div>`;}
+$("#eps").addEventListener("input",renderEps);
+function renderStudent(){let q7=+$("#q7").value,q6=+$("#q6").value;if(q7+q6>1){q6=Math.round((1-q7)*100)/100;$("#q6").value=q6;}
+  $("#q7v").textContent=q7.toFixed(2);$("#q6v").textContent=q6.toFixed(2);const rest=(1-q7-q6)/9;const q=[...Array(K).keys()].map(i=>i===7?q7:i===6?q6:rest);const sm=smooth(0.05,7);const t=q.map((v,i)=>0.5*sm[i]+0.5*v);
+  $("#stOut").innerHTML=vbars11(t,[6,7],"student target")+`<div class="small">target(7) = 0.5 × ${sm[7].toFixed(4)} + 0.5 × ${q7.toFixed(2)} = <b>${t[7].toFixed(3)}</b> · target(6) = 0.5 × ${sm[6].toFixed(4)} + 0.5 × ${q6.toFixed(2)} = <b>${t[6].toFixed(3)}</b>.</div>`;}
+["#q7","#q6"].forEach(s=>$(s).addEventListener("input",renderStudent));
+
+/* ===================================================== 11 oof */
+const TEACH=[["gte","long",0],["gte","long",1],["granite","long",2],["specter2","sci",0],["scibert","sci",1],["scincl","sci",2]];let foldSel=0;
+function renderFolds(){let h=`<table class="full"><tr><th>teacher</th>${[0,1,2].map(f=>`<th style="cursor:pointer;text-align:center;${f===foldSel?"color:var(--accent)":""}" data-fold="${f}">fold ${f} (≈3,333 docs)</th>`).join("")}<th class="n">minutes</th></tr>`;
+  TEACH.forEach(([e,fam,f])=>{const r=DATA.runs[`teacher_${e}_fold${f}`];h+=`<tr><td><span style="color:${FAMC(fam)}">●</span> ${e} <span class="small muted">(${fam==="long"?"1,024":"512"})</span></td>`+[0,1,2].map(c=>{const ho=c===f,hl=c===foldSel;
+    return `<td data-fold="${c}" style="text-align:center;cursor:pointer;background:${ho?(hl?rgba(C3,0.45):rgba(C3,0.18)):(hl?"var(--surface-3)":"transparent")}">${ho?`<b>predicts</b> · ${r.ev[0][4].toFixed(4)}`:'<span class="muted">trains</span>'}</td>`;}).join("")+`<td class="n">${r.min}</td></tr>`;});
+  $("#foldGrid").innerHTML=h+"</table>";const two=TEACH.filter(t=>t[2]===foldSel).map(t=>t[0]);
+  $("#foldText").innerHTML=`Fold ${foldSel} is predicted by <b>${two[0]}</b> (1,024 family) and <b>${two[1]}</b> (SciBERT family); the other four teachers trained on it. So every document gets exactly one prediction from each family, from models that never saw it.`;}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-fold]");if(c){foldSel=+c.dataset.fold;renderFolds();}});
+
+/* ===================================================== 12 ensemble */
+function renderPairs(){const W=820,L=170,rh=32,H=DATA.pairs.length*rh+8;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="agreement between families">`;
+  DATA.pairs.forEach((p,i)=>{const y=i*rh+6,parts=[["both right",p.both,"var(--s3)"],["only 1,024 right",p.only_a,"var(--s2)"],["only SciBERT right",p.only_b,"var(--s1)"],["both wrong",p.neither,"var(--base-2)"]];let x=L;
+    s+=`<text x="${L-8}" y="${y+15}" text-anchor="end">${p.a.split("_")[1]} vs ${p.b.split("_")[1]} (fold ${i})</text>`;
+    parts.forEach(([l,v,c])=>{const w=(W-L-10)*v/p.n;s+=`<rect x="${x}" y="${y}" width="${Math.max(0,w-2)}" height="22" fill="${c}" data-tip="${l}: <b>${fmtInt(v)}</b> of ${fmtInt(p.n)} (${(v/p.n*100).toFixed(1)}%)"/>`;if(w>44)s+=`<text x="${x+w/2}" y="${y+15}" text-anchor="middle" style="fill:#fff;font-size:11.5px">${fmtInt(v)}</text>`;x+=w;});});
+  $("#pairBars").innerHTML=s+"</svg>";}
+function renderGM(){const b7=+$("#gm").value;$("#gmV").textContent=b7.toFixed(2);const A=[0.90,0.09,0.01],r=1-b7,B=[b7,r*0.505,r*0.495],cl=["7","6","5"];
+  const ar=A.map((a,i)=>(a+B[i])/2),gr0=A.map((a,i)=>Math.sqrt(a*B[i])),gs=gr0.reduce((x,y)=>x+y,0),gr=gr0.map(v=>v/gs);const am=ar.indexOf(Math.max(...ar)),gm=gr.indexOf(Math.max(...gr));
+  const row=(n,v,best)=>`<tr><td>${n}</td>${v.map((x,i)=>`<td class="n ${i===best?"ok":""}">${x.toFixed(3)}</td>`).join("")}<td>${best!=null?"→ "+cl[best]:""}</td></tr>`;
+  $("#gmOut").innerHTML=`<table class="full"><tr><th></th><th class="n">class 7</th><th class="n">class 6</th><th class="n">class 5</th><th></th></tr>${row("model A (sure it is 7)",A)}${row("model B",B)}
+   ${row("arithmetic mean",ar,am)}${row("geometric mean (mean of logs, renormalised)",gr,gm)}</table>
+   <div class="small">${am!==gm?`They disagree: B's near-zero for 7 is a confident "no". The arithmetic mean ignores it; the geometric mean respects it and picks the compromise, class ${cl[gm]}.`:`Now B no longer rules out 7, and both averages agree on class ${cl[am]}.`}</div>`;}
+$("#gm").addEventListener("input",renderGM);
+let wtMode="fam";
+function renderWT(){const S=[["gte","long"],["granite","long"],["specter2","sci"],["scibert","sci"],["scincl","sci"],["specter","sci"]];const w=S.map(s=>wtMode==="fam"?(s[1]==="long"?0.25:0.125):1/6);
+  const fam=f=>S.reduce((a,s,i)=>a+(s[1]===f?w[i]:0),0);
+  $("#wtOut").innerHTML=S.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span class="small" style="width:90px;text-align:right">${s[0]}</span><span style="display:inline-block;height:14px;width:${Math.round(w[i]*1200)}px;background:${FAMC(s[1])};border-radius:0 4px 4px 0"></span><span class="mono small">${wtMode==="fam"?(s[1]==="long"?"1/4":"1/8"):"1/6"}</span></div>`).join("")+
+   `<div class="small">Family totals: 1,024 family <b>${fam("long").toFixed(2)}</b> · SciBERT family <b>${fam("sci").toFixed(2)}</b>. ${wtMode==="fam"?"Each family gets an equal say, however many models it has.":"Per model, the four similar SciBERT models would outvote the two 1,024 models two to one."}</div>`;}
+toggleGroup(".wt",b=>{wtMode=b.dataset.w;renderWT();});
+
+/* ===================================================== 13 kd */
+let kdMode="flawed";
+function renderKD(){const W=860,cells=15,L=200,cw=(W-L-10)/cells,check=[0,1,2];let s=`<svg viewBox="0 0 ${W} 210" width="100%" role="img" aria-label="distillation leak schematic">`;
+  const row=(y,label,fill)=>{s+=`<text x="${L-8}" y="${y+15}" text-anchor="end">${label}</text>`;for(let c=0;c<cells;c++){const f=fill(c);s+=`<rect x="${L+c*cw+1}" y="${y}" width="${cw-2}" height="22" rx="3" fill="${f[0]}" ${f[1]?`data-tip="${esc(f[1])}"`:""}/>`;}};
+  row(8,"student: check split (red)",c=>check.includes(c)?["var(--bad)","student's 20% check split: never trained on"]:[rgba(C1,0.35),"student trains here, on target = ½ label + ½ q"]);
+  for(let t=0;t<3;t++){row(46+t*32,`teacher (held-out fold ${t})`,c=>{const ho=Math.floor(c/5)===t,inCheck=check.includes(c),trains=!ho&&!(kdMode==="clean"&&inCheck);
+      if(ho)return [rgba(C3,0.45),"held out: this teacher makes q for these documents"];if(trains&&inCheck)return ["var(--bad)","LEAK: this teacher trained on the student's check documents"];if(trains)return ["var(--base-2)","trains here"];return ["var(--surface-3)","left out (leak-free test)"];});}
+  s+=`<text x="${L}" y="160" class="lbl">${kdMode==="flawed"?"Red teacher blocks: the teachers learned the check labels, and pass that knowledge on through q.":"Leak-free: teachers also leave the student's check split out, so no red path remains."}</text>`;
+  s+=`<text x="${L}" y="182">The 10,000 documents, schematic (15 blocks). Hover a block.</text>`;
+  $("#kdSvg").innerHTML=s+"</svg>";
+  $("#kdText").innerHTML=kdMode==="flawed"?`First test: students scored <b>+2.1 points</b> above plain models on their check splits. Optimistic: their check labels had reached them through q.`:
+    `Leak-free test: <b>+0.7 points</b> per model (12 runs, all positive). For six-model ensembles: +0.6 on one fold, −0.5 on the other, so no measurable gain.`;}
+toggleGroup(".kdm",b=>{kdMode=b.dataset.k;renderKD();});
+
+/* ===================================================== 14 errors */
+let errMode="row";
+function renderErr(){$("#errTable").innerHTML=confHTML(7,errMode,"err");
+  const r=CONF[7],tot=rowSum(7),items=r.map((v,j)=>[j,v]).sort((a,b)=>b[1]-a[1]),W=400,rh=20,H=items.length*rh+6;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="label 7 predictions">`;items.forEach(([j,v],i)=>{const w=(W-120)*v/512,y=i*rh+3;
+    s+=`<text x="54" y="${y+13}" text-anchor="end">→ ${j}</text><rect x="60" y="${y}" width="${Math.max(1,w)}" height="14" rx="3" fill="${j===7?"var(--s3)":j>=5&&j<=6||j===4?"var(--s2)":"var(--base-2)"}" data-tip="${v} of ${tot} (${(v/tot*100).toFixed(1)}%)"/><text x="${66+w}" y="${y+12}" style="fill:var(--ink);font-size:11.5px">${v}</text>`;});
+  $("#l7Bars").innerHTML=s+"</svg>";
+  const c=DATA.sub,ks=Object.keys(c),W2=400,H2=180,L=34,B=24,bw=(W2-L-6)/ks.length,y=v=>8+(H2-B-8)*(1-v/360);
+  let t=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="predicted test counts">`;[0,100,200,300].forEach(v=>{t+=`<line class="grid" x1="${L}" x2="${W2-6}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${v}</text>`;});
+  ks.forEach((k,i)=>{const v=c[k],x=L+i*bw+bw*0.18;t+=`<rect x="${x}" y="${y(v)}" width="${bw*0.64}" height="${y(0)-y(v)}" rx="3" fill="${k==="7"?"var(--s2)":"var(--base-2)"}" data-tip="label ${k}: predicted ${v} times"/><text x="${x+bw*0.32}" y="${H2-8}" text-anchor="middle">${k}</text>`;});
+  t+=`<line x1="${L}" x2="${W2-6}" y1="${y(300)}" y2="${y(300)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${W2-8}" y="${y(300)-4}" text-anchor="end" style="fill:var(--ink);font-size:11px">300 if balanced</text>`;
+  $("#subBars").innerHTML=t+"</svg>";}
+toggleGroup(".em",b=>{errMode=b.dataset.e;renderErr();});
+
+/* ===================================================== 15 time */
+function renderTime(){const order=["teacher_gte_fold0","teacher_gte_fold1","teacher_granite_fold2","teacher_specter2_fold0","teacher_scibert_fold1","teacher_scincl_fold2","student_gte_fold3","student_granite_fold1","student_specter2_fold2","student_scibert_fold0","student_scincl_fold4","student_specter_fold1"];
+  const tot=order.reduce((a,k)=>a+DATA.runs[k].min,0),W=860,H=74,sc=(W-20)/tot;let x=10,s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="time per model">`;
+  order.forEach(k=>{const r=DATA.runs[k],w=r.min*sc;s+=`<rect x="${x}" y="18" width="${w-1.5}" height="26" rx="3" fill="${FAMC(r.fam)}" opacity="${r.role==="teacher"?0.55:0.95}" data-tip="${k}: ${r.min} min"/>`;if(w>34)s+=`<text x="${x+w/2}" y="35" text-anchor="middle" style="fill:#fff;font-size:10.5px">${r.enc}</text>`;x+=w;});
+  const tT=order.slice(0,6).reduce((a,k)=>a+DATA.runs[k].min,0);s+=`<text x="10" y="12">teachers ${(tT/60).toFixed(2)} h (pale)</text><text x="${10+tT*sc}" y="12">students ${((tot-tT)/60).toFixed(2)} h</text><text x="${W-10}" y="62" text-anchor="end">12 runs: ${(tot/60).toFixed(2)} h · whole notebook: 7.92 h</text>`;
+  $("#timeBar").innerHTML=s+"</svg>";}
+
+/* ===================================================== 16 say */
+const WHY_ROWS=[["Window length L","510 / 1,022","512 or 1,024 minus [CLS] and [SEP]","compared: 1,536 was worse in the same time"],
+ ["Inference windows","up to 4","4 × 510 reads 99.1% of documents fully","compared: 2 extra windows were within noise"],
+ ["Training windows","1 random window","a fresh part of the document every epoch","compared: 3 windows in the loss were worse (0.806 vs 0.813)"],
+ ["Sentence shuffle","p = 0.5","order is unreliable; free augmentation","held fixed"],
+ ["PEFT method","LoRA","","compared: head only 0.7922, DoRA 0.8009, LoRA 0.8112"],
+ ["LoRA rank r","16","","compared: 4 / 16 / 64 → 0.8059 / 0.8112 / 0.8118"],
+ ["LoRA α","32 (= 2r)","scale α/r = 2, the course's convention","held fixed"],
+ ["LoRA dropout","0.1","","held fixed (dropout 0.3 + smoothing 0.15 + decay 0.1 together: +0.1, noise)"],
+ ["LoRA targets","every linear layer + the head in full","the head is new","held fixed"],
+ ["Learning rate","3e-4","a zero-initialised adapter needs bigger steps","compared: 5e-5 / 1e-4 / 3e-4 / 1e-3 (diverged)"],
+ ["Weight decay, clipping","0.01, 1.0","","held fixed"],["Warm-up, schedule","6%, then cosine to 0","","held fixed"],
+ ["Label smoothing ε","0.05","","held fixed (0.15 only inside that bundle)"],["Soft-target weight","0.5","half label, half teachers","not tuned"],
+ ["Batch","≤ 8,192 padded tokens, ≤ 32 windows","fits T4 memory (about 6.9 GB in the gte log)","held fixed"],
+ ["Precision","fp16 + GradScaler","the T4 has no bf16","forced by the hardware"],
+ ["Time budget","25 min (512) / 40–60 min (1,024)","12 models in one T4 session","compared: SPECTER2 20 vs 40 min 0.811 vs 0.813; gte 60 vs 100 min, no gain"],
+ ["Folds","3 (teachers), 5 (students)","one teacher per family per fold within the time","set by the time budget"],
+ ["Encoders","6 science / embedding encoders","two families that read differently (chapter 12)","compared: about a dozen encoders; scientific or embedding ones 0.81–0.82, general-purpose ones 0.76–0.80"],
+ ["Ensemble","mean log-probability per family, families equal","","compared: bias terms, equal counts, stacking: no gain"],
+ ["Seed","42","","held fixed (seed noise about ±0.5 points)"]];
+function renderWhy(){$("#whyTable").innerHTML=`<tr><th>Setting</th><th>Value</th><th>Reason</th><th>How it was set</th></tr>`+WHY_ROWS.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3].startsWith("compared")?"ok":r[3].startsWith("not")?"warnc":"muted"}" style="font-weight:400">${r[3]}</td></tr>`).join("");}
+const QA=[["Walk me through one 1,240-token document, in training and at test time.","SciBERT example. Training: a coin decides whether to shuffle its sentences, then a random 510-token window is cut, wrapped in [CLS]…[SEP] and batched with others (≤ 8,192 tokens). The label is the document's label. Test: three windows at 0, 365 and 730 cover it; the model's probabilities for the three are averaged. Then the six models' log-probabilities are averaged per family and the families equally."],
+ ["Why not simply truncate to 512 tokens?","Every document is longer than one window; truncation throws away more than half of the text. On one fold with the same budget, truncation scored 0.7856, head + tail 0.7824, windows 0.8112: +2.6 points, the largest effect in the project."],
+ ["What exactly does LoRA train here, and how many parameters?","A rank-16 pair B·A beside every linear layer of the encoder (72 in the SciBERT family, 88 in the ModernBERT family), plus the new classification head in full. 3,253,259 = 2.96% of 109.9M for SciBERT; 3.98M = 2.66% of 149.6M for ModernBERT. Each LoRA adds r·(d_in + d_out)."],
+ ["Why is the head in modules_to_save?","It is newly initialised (the load report says MISSING). It must be trained completely and saved with the adapter. The course notebook's CAUSAL_LM task type leaves it out; SEQ_CLS + modules_to_save fixes that."],
+ ["Why r 16 and α 32?","r was compared with only the rank changing: r 4 lost 0.5 points, r 64 gained nothing at 4× the size. α = 2r keeps the scale at 2, the course's convention; with AdamW the scale acts like a learning-rate multiplier, so keeping it fixed keeps lr 3e-4 meaningful."],
+ ["Why lr 3e-4, higher than usual?","The adapter starts at zero and is small, so it needs bigger steps than full fine-tuning. 3e-4 beat 1e-4 and 5e-5; 1e-3 diverged. Warm-up, cosine decay and clipping keep it stable."],
+ ["Show me the order of one training step.","zero_grad (any time before backward) → forward under fp16 autocast → loss in fp32 → scaler.scale(loss).backward() → scaler.unscale_ → clip at 1.0 → scaler.step → scaler.update. Unscale before clipping, or the clip acts on gradients 65,536 times too large."],
+ ["Your final loss is about 0.78. Is training broken?","No. With label smoothing 0.05 the loss can't go below about 0.29 (the target's own entropy), and about one held-out document in five is misclassified, which costs a lot. The held-out macro-F1 is the real measure: 0.79 to 0.80 per teacher."],
+ ["What is your validation score and why trust it?","0.8095: stage-1 out-of-fold macro-F1 on all 10,000 training documents, each scored only by models that never trained on it. Teachers pick no checkpoint on it (one evaluation) and the ensemble has no fitted weights."],
+ ["Validation 0.81, public 0.816, private 0.846. Which is right?","All three, for different things: validation is the teachers on training documents; the leaderboard scores are the students on test documents. The private part is easier for everyone: all your submissions rose 1.8 to 4.2 points from public to private."],
+ ["Your student scores are 0.82. Why don't you report them?","They are leaky: each student's check split was in the teachers' training data, and that knowledge reached the student through q. The notebook prints them as diagnostic only."],
+ ["Does distillation really help?","For one model, yes: +0.7 points, measured leak-free. For the ensemble it is not measurable (+0.6 / −0.5). It was used because one T4 session fits only six final models, each stronger this way; a plain ensemble would be equally defensible."],
+ ["Why two families, weighted per family?","They read differently (1,024 vs 512 tokens, different pretraining) and make different mistakes: about 1 document in 10 is right in only one of them. All six with equal family weight scored 0.821 against 0.810 to 0.813 for either family alone. Per-family weights stop the four similar SciBERT models from outvoting the other family."],
+ ["What's wrong with label 7?","F1 0.611, recall 0.564: it loses documents to 6, 5 and 4, for every encoder. It probably overlaps those categories. Bias terms and equal class counts were tested and gave nothing."],
+ ["This isn't the notebook you uploaded.","Bridge sentence: the uploaded one rebuilds the best public CSV from 30 saved models (seven separate Kaggle GPU sessions, outputs loaded with training switched off, as the instructor allowed). This one is the same recipe at a smaller scale, trained end to end on one T4 in 7.92 h, with the same private score, 0.84598."],
+ ["Kaggle shows 0.83172 for this notebook.","A stray submission: one student's file picked from the output by mistake. The notebook's real answer is S7: 0.81566 public, 0.84598 private."]];
+function renderQA(){$("#qaList").innerHTML=QA.map(q=>`<details class="qa"><summary>${esc(q[0])}</summary><div>${esc(q[1])}</div></details>`).join("");}
+$("#opening").addEventListener("click",e=>e.currentTarget.classList.toggle("blur"));
+
+/* ===================================================== boot */
+function renderAll(){refreshColors();renderExcerpt();renderClsBars();renderMetric();renderImb(+($(".imb.on")?.dataset.i||0));renderLong();renderCost();renderTV();renderIV();renderAvg();
+  $("#cov1").textContent=(DATA.tokens.sci.covered_by_4*100).toFixed(1)+"%";$("#cov2").textContent=(DATA.tokens.mod.covered_by_4*100).toFixed(2)+"%";$("#covN").textContent=fmtInt((1-DATA.tokens.sci.covered_by_4)*10000);
+  $("#winDots").innerHTML=scoreDots([{l:"first 512 tokens (truncation)",v:0.7856},{l:"first 256 + last 256",v:0.7824},{l:"random window + 4 averaged windows",v:0.8112,hi:1}],{min:0.77,max:0.82,step:0.01,title:"held-out macro-F1, SPECTER2, 20 minutes"});
+  renderPieces();renderCB();renderMask();renderHead();renderLora();renderMiss();
+  $("#peftDots").innerHTML=scoreDots([{l:"head only",v:0.7922},{l:"DoRA (2× slower per step)",v:0.8009},{l:"LoRA",v:0.8112,hi:1}],{min:0.78,max:0.82,step:0.01,lw:190,w:420,title:"PEFT method (r 16, 20 min)"});
+  $("#rankDots").innerHTML=scoreDots([{l:"r = 4",v:0.8059},{l:"r = 16",v:0.8112,hi:1},{l:"r = 64",v:0.8118}],{min:0.78,max:0.82,step:0.01,lw:110,w:420,title:"LoRA rank (SPECTER2, 20 min)"});
+  if(!pz.length&&!pzOrder.length)pzReset();else renderPZ();renderFP();renderLR();renderPG();renderLossC();
+  $("#lrDots").innerHTML=scoreDots([{l:"5e-5",v:0.7893},{l:"1e-4",v:0.7933},{l:"3e-4",v:0.7963,hi:1},{l:"1e-3",v:null,note:"0.7159: diverged after its first evaluation"}],{min:0.78,max:0.80,step:0.005,dec:3,lw:120,title:"learning rate (bge-base, 40 min)"});
+  renderEps();renderStudent();renderFolds();renderPairs();renderGM();renderWT();
+  $("#ensDots").innerHTML=scoreDots([{l:"one encoder alone",v:0.802,v2:0.805,c:"var(--base-2)"},{l:"two 1,024 encoders",v:0.810,d:3},{l:"four SciBERT encoders",v:0.813,d:3},{l:"all six, equal weight per family",v:0.821,hi:1,d:3}],{min:0.79,max:0.83,step:0.01,lw:230,title:"5-fold out-of-fold macro-F1"});
+  renderKD();
+  $("#kdDots").innerHTML=scoreDots([{l:"first test (leaky), per model",v:2.1,d:1,note:"points"},{l:"leak-free, per model",v:0.7,hi:1,d:1,note:"points"},{l:"leak-free, ensemble fold 1",v:0.6,d:1,note:"points"},{l:"leak-free, ensemble fold 2",v:-0.5,d:1,note:"points"}],{min:-1,max:2.5,step:0.5,dec:1,lw:230,title:"gain from distillation, macro-F1 points"});
+  renderErr();renderTime();renderWhy();renderQA();}
+initConf();tvInit();renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderAll);
+</script>
+<a href="../" aria-label="All course pages" style="position:fixed;right:14px;bottom:10px;z-index:9999;padding:6px 11px;border-radius:8px;background:#0a7069;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← All pages</a>
+</body>
+</html>

@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPPE-2 explained from zero</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --surface-2:#f6f7f9; --surface-3:#eceef2; --line:#dcdfe5;
+  --ink:#191919; --ink-2:#555b66; --ink-3:#8a909b;
+  --accent:#257de0; --accent-soft:#e7f1fd;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;   /* large-v3, Hindi medium, Hindi large-v2 */
+  --base-1:#c9ced6; --base-2:#9aa1ad; --ours:#2b2f36;
+  --good:#0a7d2c; --good-soft:#e6f4ea; --warn:#9a5b00; --warn-soft:#fdf2e0; --bad:#c02f30; --bad-soft:#fbe9e9;
+  --hi-font:"Nirmala UI","Noto Sans Devanagari","Mangal","Kohinoor Devanagari",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --surface:#191919; --surface-2:#222326; --surface-3:#2c2e33; --line:#3a3d44;
+    --ink:#efefef; --ink-2:#b4b8c0; --ink-3:#8a909b;
+    --accent:#338ced; --accent-soft:#1d2a3a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --base-1:#4a4e57; --base-2:#6d727d; --ours:#e9eaec;
+    --good:#4cc46e; --good-soft:#1c2b20; --warn:#e3a33a; --warn-soft:#2e2615; --bad:#eb6263; --bad-soft:#331d1d;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.65 "Segoe UI",system-ui,-apple-system,"Nirmala UI",sans-serif}
+.hi{font-family:var(--hi-font);font-size:1.06em}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px 28px 22px;border-right:1px solid var(--line);font-size:14px}
+nav.toc b{display:block;margin-bottom:10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 8px;border-radius:6px;line-height:1.35}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:34px 46px 120px;max-width:900px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}main{padding:22px 18px 80px}}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:25px;line-height:1.25;margin:0 0 6px}
+h3{font-size:18px;margin:26px 0 6px}
+section{padding:40px 0 34px;border-bottom:1px solid var(--line)}
+section:first-of-type{padding-top:6px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.lede{font-size:18px;color:var(--ink-2);margin:6px 0 18px}
+.one{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.one b:first-child{color:var(--accent)}
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.src::before{content:"Source: ";color:var(--ink-3)}
+.chip.ill{border-color:var(--warn);color:var(--warn)}
+details.check{margin:18px 0 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details.check summary{cursor:pointer;font-weight:600}
+details.check summary::before{content:"Check yourself: ";color:var(--accent)}
+details.check div{margin-top:8px;color:var(--ink-2)}
+details.tbl{margin:6px 0 0;font-size:14px}
+details.tbl summary{cursor:pointer;color:var(--ink-2)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-2);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tok{display:inline-block;padding:2px 7px;margin:3px 2px;border-radius:6px;background:var(--surface-3);font-family:var(--hi-font);font-size:17px}
+.tok.fill{background:var(--warn-soft);color:var(--warn);font-weight:600;outline:1px solid var(--warn)}
+.tok.gone{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.tok.broken{background:var(--bad-soft);color:var(--bad);outline:1px dashed var(--bad)}
+.tok.ins{background:var(--good-soft);color:var(--good);outline:1px solid var(--good);font-weight:600}
+.tok.gap{background:transparent;border:1px dashed var(--ink-3);color:var(--ink-3);font-family:inherit;font-size:12px;padding:2px 5px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow .step{flex:1 1 100px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.flow .step b{display:block;font-size:13px;color:var(--accent)}
+.flow .arr{align-self:center;color:var(--ink-3);font-size:20px}
+label.ctl{font-size:14px;color:var(--ink-2);margin-right:12px}
+select,input[type=text]{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=text]{width:100%}
+input.hi{font-family:var(--hi-font)}
+button{font:inherit;font-size:14px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{background:var(--surface-2)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.out{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}
+.small{font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{fill:var(--ink-2);font-size:12.5px}
+svg .lbl{fill:var(--ink);font-size:13px}
+svg .val{fill:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums}
+svg .axis{stroke:var(--line)}
+svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--surface);font-size:13px;padding:6px 9px;border-radius:6px;max-width:280px;display:none;line-height:1.4}
+.fam{border-top:4px solid var(--c);}
+.fam h4{margin:0 0 4px;font-size:16px}
+.fam .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.shelf{grid-template-columns:1fr}}
+.box{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:#fff;font-size:12px;font-weight:600;margin:3px;padding:6px 8px;min-width:54px}
+.costs td:first-child{font-family:var(--hi-font)}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+.matrix{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0}
+.mat{background:var(--surface-3);border:1px solid var(--ink-3);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-2);text-align:center}
+.mat.B,.mat.A{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.op{font-size:22px;color:var(--ink-3)}
+.note{font-size:13.5px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <b>NPPE-2 explained</b>
+  <a href="#start">0. The whole story</a>
+  <a href="#task">1. The task</a>
+  <a href="#wer">2. How it is scored</a>
+  <a href="#rule">3. The clue in the data</a>
+  <a href="#notx">4. Why not just transcribe?</a>
+  <a href="#whisper">5. Whisper in two minutes</a>
+  <a href="#judge">6. The trick: Whisper as a judge</a>
+  <a href="#finetune">7. Teaching the judge</a>
+  <a href="#lora">8. LoRA from zero</a>
+  <a href="#families">9. Three families</a>
+  <a href="#twosets">10. Two sets of models</a>
+  <a href="#special">11. Empty rows, broken words, spelling</a>
+  <a href="#pipeline">12. The two notebooks</a>
+  <a href="#results">13. Results</a>
+  <a href="#say">14. Say it yourself</a>
+  <a href="attention.html" style="margin-top:10px;color:var(--accent);font-weight:600">→ Inside one decoder layer (interactive)</a>
+  <a href="pipeline.html" style="color:var(--accent);font-weight:600">→ The training notebook, traced on real rows</a>
+</nav>
+<main>
+
+<!-- ============================================================ 0 -->
+<section id="start">
+  <div class="kicker">NPPE-2 · Automatic disfluency restoration</div>
+  <h1>What we built, why, and how it works</h1>
+  <p class="lede">This page explains the method, not the code. Read it top to bottom once. After that, the viva notes will make sense line by line.</p>
+
+  <div class="one"><b>The whole project in one sentence.</b> The clean transcript is the real transcript with <i>one</i> filler
+  word removed, so instead of transcribing the audio we <b>list the few possible ways to put a filler back</b>, ask
+  three fine-tuned Whisper models <b>which version best matches the audio</b>, and keep the winner.</div>
+
+  <div class="flow">
+    <div class="step"><b>1 · Clue</b>Find how the clean text was made: one filler deleted everywhere.</div><div class="arr">→</div>
+    <div class="step"><b>2 · Candidates</b>Build every text the rule allows: clean text + one filler at one gap.</div><div class="arr">→</div>
+    <div class="step"><b>3 · Judge</b>Whisper scores each candidate: how likely is this text for this audio?</div><div class="arr">→</div>
+    <div class="step"><b>4 · Teach</b>LoRA fine-tuning teaches Whisper how this dataset writes fillers.</div><div class="arr">→</div>
+    <div class="step"><b>5 · Vote</b>Three different models add up their opinions; the best candidate wins.</div>
+  </div>
+  <p class="muted small">Each block below is one idea. Every block ends with a question; try to answer it before you open the answer.</p>
+</section>
+
+<!-- ============================================================ 1 -->
+<section id="task">
+  <div class="kicker">Chapter 1</div>
+  <h2>The task: put the "umm"s back</h2>
+  <p>People hesitate when they talk: <span class="hi">हम्म</span>, <span class="hi">उम्म</span>, <span class="hi">अह</span>,
+  <span class="hi">हूं हूं</span>. These are <b>disfluencies</b> (fillers). The competition gives a Hindi audio clip and a
+  <b>clean</b> transcript with the fillers taken out. You must return the <b>verbatim</b> transcript: exactly what was said,
+  fillers included.</p>
+
+  <div class="one"><b>Restoration, not removal.</b> Most speech-to-text systems, stock Whisper included, <i>drop</i> fillers to give tidy text.
+  This task goes the other way: fillers were taken out of the input, and we must <b>put them back</b>. A filler-free answer is exactly
+  what the metric punishes: copying the clean text scores 0.251. The verbatim transcript is the goal itself, not a leaderboard trick:
+  the host's overview asks for models that capture <i>how</i> something was said, hesitations included.</div>
+
+  <div class="card">
+    <div class="small muted">A real training row (id 2519094475)</div>
+    <div style="margin:6px 0"><span class="chip">Input: audio</span> a 1 to 15 second Hindi clip</div>
+    <div style="margin:6px 0"><span class="chip">Input: clean text</span>
+      <span class="tok">तो</span><span class="tok">आपने</span><span class="tok">कुतुब</span><span class="tok">मीनार</span><span class="tok">में</span><span class="tok">क्या</span><span class="tok">देखा</span></div>
+    <div style="margin:6px 0"><span class="chip">Wanted output</span>
+      <span class="tok fill">हम्म</span><span class="tok">तो</span><span class="tok">आपने</span><span class="tok">कुतुब</span><span class="tok">मीनार</span><span class="tok">में</span><span class="tok">क्या</span><span class="tok">देखा</span></div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><div class="big">900</div>training clips. Only the verbatim transcript is given, <b>no clean version</b>.</div>
+    <div class="card"><div class="big">100</div>test clips: audio + clean text. 70 count on the public board, 30 on the private board.</div>
+    <div class="card"><div class="big">29</div>listed fillers in <code>unique_disfluencies.csv</code>, e.g. <span class="hi">हम्म, उम्म, हां, अह, ह, हूं हूं</span>.</div>
+  </div>
+  <p class="small muted">All clips are 1 to 15 s, 44.1 kHz mono, 2.71 hours in total. A fifth of the training rows (205) have 4 words or fewer,
+  and 10 of the 100 test rows have an <b>empty</b> clean text (the whole clip was a filler).</p>
+  <span class="chip src">training notebook cells 7–8</span><span class="chip src">author run notes "Audio facts"</span>
+
+  <details class="check"><summary>Training rows have no clean text. So how can a model learn "clean → verbatim"?</summary>
+  <div>We have to <b>make</b> the clean side ourselves, by removing fillers from the training transcripts. To do that the same
+  way the organisers did, we first need to discover their rule. That is Chapter 3.</div></details>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="wer">
+  <div class="kicker">Chapter 2</div>
+  <h2>How it is scored: word error rate, per clip</h2>
+  <p>WER counts how many word edits turn your answer into the truth:</p>
+  <div class="one"><b>WER = (S + D + I) / N</b>, where S = wrong words (substitutions), D = missing words (deletions),
+  I = extra words (insertions), and N = the number of words in the true transcript. 0 is perfect; it can go above 1.</div>
+  <p>This competition takes the WER of <b>each clip</b> and then averages over clips. So a 2-word clip counts exactly as much as
+  a 60-word clip. Getting short clips right matters a lot.</p>
+
+  <div class="card">
+    <b>Try it.</b> <span class="muted small">Type a true transcript and an answer. Words are split on spaces.</span>
+    <div class="grid2" style="margin-top:8px">
+      <div><label class="ctl">Truth</label><input type="text" class="hi" id="werRef" value="हम्म अच्छा"></div>
+      <div><label class="ctl">Your answer</label><input type="text" class="hi" id="werHyp" value="अच्छा"></div>
+    </div>
+    <div style="margin-top:8px"><button data-wer="हम्म तो आपने कुतुब मीनार में क्या देखा|तो आपने कुतुब मीनार में क्या देखा">long row, filler missing</button>
+      <button data-wer="हम्म अच्छा|उम्म अच्छा">short row, wrong filler</button>
+      <button data-wer="हम्म अच्छा|अच्छा हम्म">filler in the wrong place</button>
+      <button data-wer="उम्म उम्म उम्म|">empty answer</button></div>
+    <div class="out" id="werOut"></div>
+  </div>
+  <p>Notice two things you will use later:</p>
+  <ul>
+    <li>Missing one filler in a <b>long</b> row costs little (1/8 = 0.125). Missing it in a <b>2-word</b> row costs 0.5.</li>
+    <li>For a missing filler, <b>a wrong filler in the right place costs the same as leaving it out</b> (one substitution vs one
+    deletion). A filler in the <b>wrong place</b> costs two edits. This decides when we dare to insert (Chapter 6).</li>
+  </ul>
+  <span class="chip src">author run notes (metric)</span><span class="chip src">Week 7 notebook cells 35–36 (WER with jiwer)</span>
+
+  <details class="check"><summary>The truth is <span class="hi">उम्म उम्म उम्म</span> and you answer nothing. What is the WER? And if you answer <span class="hi">हम्म</span>?</summary>
+  <div>Empty answer: 3 deletions / 3 words = <b>1.0</b>. Answer <span class="hi">हम्म</span>: 1 substitution + 2 deletions = 3/3 = <b>1.0</b> too.
+  Answer <span class="hi">उम्म</span>: 2 deletions = <b>0.67</b>. Getting the <i>count</i> and the <i>spelling</i> right both matter.</div></details>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="rule">
+  <div class="kicker">Chapter 3</div>
+  <h2>The clue: how the clean text was made</h2>
+  <p>Looking at the test file, two things stood out:</p>
+  <ul>
+    <li>Some clean texts contain <b>broken words</b>, like <span class="hi">करा <b>ै</b></span> or <span class="hi"><b>ो</b> पाएगा</span>: a vowel sign with no letter before it. That happens if someone deletes the letter <span class="hi">ह</span> from <span class="hi">है</span> or <span class="hi">हो</span>.</li>
+    <li>30 of the 100 clean test texts are <b>exactly</b> a training transcript with one filler removed.</li>
+  </ul>
+  <div class="one"><b>The rule.</b> Pick <b>one</b> listed filler that occurs in the transcript, and delete <b>every</b> copy of it,
+  as plain text (even inside other words).</div>
+
+  <div class="card">
+    <b>Wait: isn't "clean" supposed to mean no fillers at all?</b> The host's data page says the test text has
+    "all disfluencies removed". The file says otherwise:
+    <ul class="small" style="margin:6px 0 0">
+      <li><b>22 of the 100</b> test clean texts still contain a listed filler. One is <span class="hi">उम्म हम्म हम्म हम्म</span>: it kept
+      two kinds of filler and lost a third. If every filler had been removed, none of the 22 could exist.</li>
+      <li><b>177 of the 900</b> training transcripts contain two or more different fillers. For them, "remove all" and "remove one" give
+      different clean texts, and only "remove one" reproduces the test file (the 30 exact matches, the empty and broken-word shares).</li>
+    </ul>
+    <div class="small muted" style="margin-top:6px">So the answer must keep the fillers already in the clean text <i>and</i> restore the one kind that was taken out.</div>
+  </div>
+
+  <div class="card">
+    <b>Try the rule on real training rows.</b>
+    <div style="margin:8px 0" class="grid2">
+      <div><label class="ctl">Row</label><select id="ruleRow" class="hi" style="width:100%"></select></div>
+      <div><label class="ctl">Filler to delete</label><select id="ruleItem" class="hi" style="width:100%"></select></div>
+    </div>
+    <div class="out" id="ruleOut"></div>
+  </div>
+
+  <h3>Is the rule right? Test it like a scientist</h3>
+  <p>If the rule is how the organisers made the test file, then applying it to <i>our</i> training rows should create the same
+  kinds of rows, in the same amounts. It does:</p>
+  <div id="chartSim"></div>
+  <details class="tbl"><summary>Numbers as a table</summary><table><tr><th>Share of rows</th><th class="n">Our simulation on train</th><th class="n">Real test file</th></tr>
+  <tr><td>empty clean text</td><td class="n">9.2%</td><td class="n">10.0%</td></tr><tr><td>broken words</td><td class="n">7.1%</td><td class="n">7.0%</td></tr></table></details>
+
+  <h3>Why this clue changes everything</h3>
+  <p>The clean text already gives us <b>almost every word</b> of the answer. Only three things are unknown:</p>
+  <div class="grid3">
+    <div class="card"><b>Which filler?</b><br>One of the 29. And it <b>can't</b> be one that is still in the clean text, because the rule removes every copy.</div>
+    <div class="card"><b>Where?</b><br>At one of the gaps between words. A 7-word text has 8 gaps.</div>
+    <div class="card"><b>How many copies?</b><br>Usually one, sometimes two or more (<span class="hi">जी हम्म हम्म जी</span>).</div>
+  </div>
+  <span class="chip src">training notebook cell 11</span><span class="chip src">shared helper <code>host_clean</code></span>
+
+  <details class="check"><summary>The clean text is <span class="hi">जी जी जी जी जी जी</span>. Could the deleted filler have been <span class="hi">जी</span>? Could it have been <span class="hi">ह</span>?</summary>
+  <div><b><span class="hi">जी</span>: no.</b> It is not one of the 29 listed fillers, so the rule never deletes it.<br>
+  <b><span class="hi">ह</span>: yes, it is possible.</b> No word here contains <span class="hi">ह</span>, so deleting a separate <span class="hi">ह</span> word
+  would leave exactly this text. The test is simple: a filler that is <i>still visible</i> in the clean text can't be the deleted one; any other listed filler can.<br>
+  The real answer was <span class="hi">हम्म</span> twice: <span class="hi">जी जी हम्म हम्म जी जी जी जी</span>.</div></details>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="notx">
+  <div class="kicker">Chapter 4</div>
+  <h2>Why not just transcribe the audio?</h2>
+  <p>The obvious plan is: give the clip to a speech model, take its transcript. We tested that first. It fails for two reasons.</p>
+  <h3>Reason 1: ready-made models drop the fillers</h3>
+  <p>Models like Whisper were trained on huge amounts of normal, tidy transcripts, which usually leave fillers out. So out of the
+  box they hardly ever write them. Across the 900 training clips there are 1,345 listed fillers:</p>
+  <div id="chartZs"></div>
+  <details class="tbl"><summary>Numbers as a table</summary><table><tr><th>Model, no fine-tuning</th><th class="n">Fillers written (of 1,345)</th><th class="n">Pooled WER</th></tr>
+  <tr><td>openai/whisper-large-v3</td><td class="n">49</td><td class="n">0.445</td></tr>
+  <tr><td>vasista22/whisper-hindi-large-v2</td><td class="n">19</td><td class="n">0.451</td></tr>
+  <tr><td>vasista22/whisper-hindi-medium</td><td class="n">7</td><td class="n">0.489</td></tr></table></details>
+  <h3>Reason 2: writing from scratch throws away the given words</h3>
+  <p>Even after fine-tuning, a model that writes the whole transcript itself still gets <b>about 28 to 30% of all words wrong</b>
+  (pooled WER 0.283 / 0.302 / 0.296 on held-out clips). Hindi speech recognition is hard. But the clean text hands us nearly
+  every word for free. Copying it unchanged already scores 0.251 per clip. Re-transcribing would replace correct words with
+  mistakes.</p>
+  <div class="one"><b>Lesson.</b> Don't ask the model to <i>write</i>. Ask it to <i>choose</i> among the few answers the rule allows.</div>
+  <span class="chip src">author run notes "zero-shot models"</span><span class="chip src">training notebook cell 21 (pooled WER line)</span>
+
+  <details class="check"><summary>Why is "copy the clean text unchanged" a strong baseline here?</summary>
+  <div>Every word in the clean text is a correct word of the answer. Only the deleted filler(s) are missing, so long rows are
+  already almost perfect (0.078 per clip for rows of 9+ words). The errors sit in short and empty rows.</div></details>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="whisper">
+  <div class="kicker">Chapter 5</div>
+  <h2>Whisper in two minutes</h2>
+  <p>Whisper is a <b>speech-to-text Transformer</b> with two halves:</p>
+  <svg viewBox="0 0 850 230" width="100%" role="img" aria-label="Whisper encoder-decoder diagram">
+    <rect x="10" y="70" width="120" height="70" rx="10" fill="var(--surface-3)" stroke="var(--line)"/>
+    <text x="70" y="100" text-anchor="middle" class="lbl">audio clip</text><text x="70" y="120" text-anchor="middle">padded to 30 s</text>
+    <path d="M132 105 H175" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="178" y="70" width="120" height="70" rx="10" fill="var(--surface-3)" stroke="var(--line)"/>
+    <text x="238" y="100" text-anchor="middle" class="lbl">log-mel</text><text x="238" y="120" text-anchor="middle">spectrogram</text>
+    <path d="M300 105 H340" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="343" y="50" width="150" height="110" rx="12" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="418" y="88" text-anchor="middle" class="lbl">ENCODER</text><text x="418" y="108" text-anchor="middle">"the ears"</text><text x="418" y="128" text-anchor="middle">→ 1,500 vectors</text>
+    <path d="M495 105 H570" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="532" y="96" text-anchor="middle" style="font-size:11px">cross-</text><text x="532" y="122" text-anchor="middle" style="font-size:11px">attention</text>
+    <rect x="573" y="50" width="150" height="110" rx="12" fill="var(--good-soft)" stroke="var(--good)"/>
+    <text x="648" y="88" text-anchor="middle" class="lbl">DECODER</text><text x="648" y="108" text-anchor="middle">"the writer"</text><text x="648" y="128" text-anchor="middle">next word, one by one</text>
+    <path d="M725 105 H770" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="810" y="100" text-anchor="middle" class="lbl">text</text><text x="810" y="120" text-anchor="middle">tokens</text>
+    <path d="M648 162 C648 205, 590 205, 590 175" stroke="var(--ink-3)" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+    <text x="680" y="215" text-anchor="middle" style="font-size:11.5px">each new token is fed back in</text>
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink-3)"/></marker></defs>
+  </svg>
+  <ul>
+    <li><b>Encoder (ears).</b> Every clip is first padded with silence (or cut) to exactly 30 s. So a 3 s clip and a 15 s clip both
+    become <b>1,500 vectors</b>, one per 20 ms. For a 3 s clip only the first 150 describe speech; the other 1,350 describe the padding.
+    The encoder does not know any text.</li>
+    <li><b>Decoder (writer).</b> A language model that writes text one token at a time. At every step it looks at the text so far
+    and, through <b>cross-attention</b>, at the encoder's 1,500 vectors. It starts from a short prefix that says "Hindi, transcribe".</li>
+  </ul>
+  <div class="card">
+    <b>Why always 1,500 vectors, and why 30 s?</b>
+    <div class="flow" style="margin:10px 0 6px">
+      <div class="step"><b>Pad</b>16,000 samples/s × 30 s = 480,000 samples. Shorter clips get silence added.</div><div class="arr">→</div>
+      <div class="step"><b>Log-mel</b>One frame every 10 ms (25 ms window): <b>3,000 frames</b> × 80 bands (128 for large-v3).</div><div class="arr">→</div>
+      <div class="step"><b>2 conv layers</b>The second has stride 2, halving the frames: <b>1,500</b>.</div><div class="arr">→</div>
+      <div class="step"><b>Transformer</b>A fixed table of 1,500 position embeddings. Out: 1,500 vectors.</div>
+    </div>
+    <ul class="small" style="margin:4px 0 0">
+      <li><b>The size is fixed by design.</b> The position table has exactly 1,500 rows, and Hugging Face's Whisper raises an error
+      unless it receives 3,000 mel frames. The feature extractor pads to 30 s by default.</li>
+      <li><b>Why 30 s:</b> OpenAI cut its training audio into 30 s pieces, each paired with the text spoken in it. One fixed size keeps
+      batching and positions simple. Longer audio is handled by sliding 30 s windows.</li>
+      <li><b>The padding is not masked.</b> The decoder sees all 1,500 vectors and learned in pre-training which ones are silence.</li>
+      <li><b>What it meant for us.</b> Our clips are 1 to 15 s, so at least half of every window is padding. Cross-attention over
+      1,500 vectors is what filled the T4's memory (hence batches of 4). We tried keeping only the first 750 vectors (15 s, the longest
+      clip): the starting loss jumped from 0.3 to 6.6 and the final error got worse (0.146 vs 0.133). The pre-trained decoder expects
+      the whole window, so we kept 1,500.</li>
+    </ul>
+    <span class="chip src">Week 7 assignment: "log-Mel input features (80 x 3000)"</span><span class="chip src">author run notes</span><span class="chip">Beyond the course: Whisper paper (30 s segments)</span>
+  </div>
+
+  <h3>The key fact: the decoder can also <i>grade</i> a text</h3>
+  <p>Normally the decoder writes. But you can also hand it a complete sentence and ask, for each token: "how likely was this
+  token, given the audio and the tokens before it?" This is <b>teacher forcing</b>, the same thing that happens in training.
+  Multiply those probabilities (add their logs) and you get one number:</p>
+  <div class="one"><b>score(text) = log P(text | audio)</b> = the sum of the log-probabilities of its tokens. Higher (closer to 0) means
+  "this text fits this audio better".</div>
+  <p>One forward pass gives the score of a whole sentence. No generation, no randomness, so the same input always gives the same score.</p>
+  <span class="chip src">Speech notes part 2 (Whisper)</span><span class="chip src">Week 7 assignment (Whisper-tiny)</span><span class="chip src">inference notebook cell 11 (<code>Scorer</code>)</span>
+
+  <details class="check"><summary>Why is a log-probability always negative, and why are longer texts' scores lower?</summary>
+  <div>Each probability is below 1, so its log is below 0. A longer text adds more negative terms, so its total is lower. That is
+  why we never compare texts of very different length blindly: we compare each candidate to the unchanged clean text
+  (the "gain", Chapter 6), and the candidates differ by only one short filler.</div></details>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="judge">
+  <div class="kicker">Chapter 6</div>
+  <h2>The trick: Whisper as a judge, not a writer</h2>
+  <p>Think of an exam. Writing an essay is hard; picking the right option in a multiple-choice question is much easier. We turned
+  the task into multiple choice.</p>
+  <div class="flow">
+    <div class="step"><b>1 · List the options</b>Clean text + one allowed filler at one gap. Also the clean text unchanged.</div><div class="arr">→</div>
+    <div class="step"><b>2 · Score each option</b>One teacher-forced pass per option. The audio part is computed once and reused.</div><div class="arr">→</div>
+    <div class="step"><b>3 · Pick</b>Take the option whose score rose the most over the unchanged text.</div>
+  </div>
+
+  <div class="card">
+    <b>How many options are there?</b> <span class="muted small">Clean text of our example row. Change the filler to see where it could go.</span>
+    <div style="margin:8px 0"><label class="ctl">Filler</label><select id="candItem" class="hi"></select></div>
+    <div class="out" id="candOut"></div>
+  </div>
+  <p>Trying every filler at every gap would be slow for long rows. So the code first keeps only the most likely gaps (it checks
+  how surprised the model is by the next word), which leaves <b>about 67 options per row on average</b>.</p>
+  <div class="one"><b>A striking measurement.</b> If we always picked the best option, the error on rows with text would be about
+  <b>0.05</b>. Our models' choices reach about <b>0.125</b>. So the right answer is almost always on the list; the hard part is
+  <i>picking</i> it. Better judges = better scores. That is why we fine-tune (Chapter 7) and combine three judges (Chapter 9).</div>
+
+  <h3>What if the filler was deleted from several places?</h3>
+  <p>The rule deletes <b>every</b> copy, so one insertion is not always enough. Simulating the rule on the training transcripts
+  (one of each row's fillers deleted at random, as in validation):</p>
+  <table>
+    <tr><th>Where the deleted copies were</th><th class="n">Rows</th><th>How the method handles it</th></tr>
+    <tr><td>One copy at one gap</td><td class="n">69%</td><td>One insertion can be perfect.</td></tr>
+    <tr><td>Several copies side by side (<span class="hi">हम्म हम्म</span>)</td><td class="n">13%</td><td>Some list items are already repeats
+      (<span class="hi">ह ह ह</span>, <span class="hi">हूं हूं</span>, <span class="hi">अ अ</span>). Otherwise one insertion puts back one copy.</td></tr>
+    <tr><td>Two or more separate gaps</td><td class="n">8%</td><td>One insertion fixes one gap; the others stay missing.</td></tr>
+    <tr><td>Also cut out of other words (<span class="hi">है → ै</span>)</td><td class="n">10%</td><td>Before any insertion, the broken-word repairer
+      rebuilds <b>every</b> damaged word in one pass. Then only the letter itself (<span class="hi">ह</span>, <span class="hi">ह ह</span> or
+      <span class="hi">ह ह ह</span>) can still be missing.</td></tr>
+  </table>
+  <p class="small muted">Empty rows are handled apart: their panel already holds repeats such as <span class="hi">उम्म उम्म उम्म</span>.</p>
+  <div class="one"><b>What does "one insertion" cost?</b> On the simulated rows with text (no broken words), even a <b>perfect</b> single
+  insertion leaves a per-clip WER of <b>0.026</b>; copying the clean text gives 0.142. Our models reach about 0.13 on rows with text, so most
+  of the remaining error comes from <i>picking</i> the wrong filler or gap, not from the one-insertion limit.</div>
+  <p><b>Extra copies were tried.</b> After the best single insertion, the code also scores two and three copies at that gap, and the same filler
+  at that gap plus one other gap. With one model, taking them when the score rises by more than 5 helped a little on fold 0 (0.1191 → 0.1158).
+  The three-model rule in the hand-in adds up only the single insertions, so the final answer puts back one copy. Adding up the extra copies'
+  gains across the three models is the natural next step; it could win back part of that 0.026.</p>
+  <span class="chip src">inference notebook cells 11 (<code>probe</code>, <code>extra</code>), 29 (<code>ensemble_decide</code>)</span><span class="chip src">training notebook cell 23 (ablation)</span>
+
+  <h3>The judge's scores, step by step <span class="chip ill">illustrative numbers</span></h3>
+  <table>
+    <tr><th>Option</th><th class="n">score</th><th class="n">gain vs unchanged</th></tr>
+    <tr><td class="hi">तो आपने कुतुब मीनार में क्या देखा <span class="muted">(unchanged)</span></td><td class="n">−14.2</td><td class="n">0</td></tr>
+    <tr><td class="hi"><b>हम्म</b> तो आपने कुतुब मीनार में क्या देखा</td><td class="n">−12.9</td><td class="n ok">+1.3</td></tr>
+    <tr><td class="hi"><b>उम्म</b> तो आपने कुतुब मीनार में क्या देखा</td><td class="n">−13.6</td><td class="n">+0.6</td></tr>
+    <tr><td class="hi">तो आपने <b>हम्म</b> कुतुब मीनार में क्या देखा</td><td class="n">−16.8</td><td class="n no">−2.6</td></tr>
+  </table>
+  <p class="small muted">The numbers are made up to show the arithmetic; real scores are printed per model in the notebooks' logs.</p>
+
+  <h3>When to insert, and when to leave the text alone</h3>
+  <p>We know every test row lost at least one filler. Should we always insert the best option? It depends on what a mistake costs
+  (Chapter 2):</p>
+  <table class="costs">
+    <tr><th>What we do (truth: filler at the start)</th><th>Edits</th><th>Compared with doing nothing</th></tr>
+    <tr><td>Insert nothing</td><td>1 deletion</td><td>—</td></tr>
+    <tr><td>Right filler, right place</td><td>0</td><td class="ok">better by 1</td></tr>
+    <tr><td>Wrong filler, right place</td><td>1 substitution</td><td>same</td></tr>
+    <tr><td>Any filler, wrong place</td><td>1 deletion + 1 insertion</td><td class="no">worse by 1</td></tr>
+  </table>
+  <p>In a short row there are few gaps, and the model finds the right gap most of the time, so inserting is almost never worse.
+  In a long row the gap is harder to find. So the rule is:</p>
+  <div class="one"><b>Decision rule.</b> Rows of <b>8 words or fewer</b>: always insert the best option. <b>Longer</b> rows: insert only if
+  the models like it better than the unchanged text (gain &gt; 0).</div>
+  <span class="chip src">shared helpers <code>probe_decide</code>, <code>ensemble_decide</code></span><span class="chip src">training notebook cell 23 (rule ablation)</span><span class="chip src">author run notes</span>
+
+  <details class="check"><summary>A 10-word row lost <span class="hi">हम्म</span> at the start and again in the middle. What does the final answer put back, and what is the best WER it can get?</summary>
+  <div>One <span class="hi">हम्म</span>, at the gap the three models like best. If that gap is right, one word is still missing: 1 deletion / 10 words = <b>0.1</b>
+  (copying the clean text would give 0.2). This is the 8% "separate gaps" case.</div></details>
+  <details class="check"><summary>Why compare each option with the <i>unchanged</i> clean text instead of just taking the highest score?</summary>
+  <div>Because the decision "insert or not" needs a reference point. The gain (option minus unchanged) says how much the filler
+  helped. It also lets us add the opinions of several models fairly (Chapter 9): each model's own baseline is subtracted.</div></details>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="finetune">
+  <div class="kicker">Chapter 7</div>
+  <h2>Teaching the judge this dataset's style: fine-tuning</h2>
+  <p>A judge that has never seen fillers written down will not prefer the option with a filler. It also doesn't know this
+  dataset's <b>spelling habits</b>: is a hum written <span class="hi">हम्म</span>, <span class="hi">ह्म्म</span> or
+  <span class="hi">हूं हूं</span>? So we fine-tune Whisper on the 900 training clips.</p>
+  <div class="grid2">
+    <div class="card"><b>What one training example is</b><br>Audio of a clip → its <b>verbatim</b> transcript (fillers included). The model reads the
+    transcript one token at a time and is punished (cross-entropy loss) when it gives a low probability to the true next token.</div>
+    <div class="card"><b>What it learns</b><br>"When the audio has this kind of hum here, the transcript writes <span class="hi">हम्म</span> here."
+    Exactly the knowledge a judge of filler options needs.</div>
+  </div>
+  <h3>Only the decoder learns; the encoder is frozen</h3>
+  <ul>
+    <li>The <b>ears</b> are already excellent; they were trained on a huge amount of speech. What is missing is a <b>writing habit</b>, which lives in the decoder.</li>
+    <li>Because the encoder never changes, each clip's 1,500 vectors are computed <b>once</b> (about 3 to 5 minutes for all 1,000 clips) and reused in every epoch and for every candidate. Training then takes only 6 to 11 minutes per model.</li>
+    <li>We tried adapting the encoder too; it gave no gain.</li>
+  </ul>
+  <h3>The training recipe</h3>
+  <table>
+    <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+    <tr><td>Epochs</td><td>5</td><td>Chosen on held-out clips: 3 epochs (r 16) scored 0.139, 5 epochs (r 32) 0.133, 8 epochs (r 64) 0.141</td></tr>
+    <tr><td>Learning rate</td><td>3e-4, 10% warm-up, then linear decay</td><td>LoRA starts at zero and is small, so it needs a larger rate than full fine-tuning</td></tr>
+    <tr><td>Batch</td><td>8 clips per update (4 × 2 for the large models)</td><td>large-v3 needs 13.5 GB at batch 8, too close to the T4's 15 GB, so it takes 4 clips twice per update</td></tr>
+    <tr><td>Precision</td><td>fp16 base, fp32 adapters, gradient scaling, clipping at 1.0</td><td>The T4 has no bf16; fp32 keeps tiny updates from rounding to zero</td></tr>
+    <tr><td>Labels</td><td>−100 on the prefix and padding</td><td>Those positions are not part of the transcript, so the loss ignores them (same idea as the course's collators)</td></tr>
+  </table>
+  <h3>Did it train well? The loss fell steadily</h3>
+  <div class="legend"><span><i style="background:var(--s1)"></i>whisper-large-v3</span><span><i style="background:var(--s2)"></i>whisper-hindi-medium</span><span><i style="background:var(--s3)"></i>whisper-hindi-large-v2</span></div>
+  <div id="chartLoss"></div>
+  <details class="tbl"><summary>Numbers as a table</summary><table id="tblLoss"></table></details>
+  <p class="small muted">These are the runs that made the three adapters your inference notebook loads (all 900 clips, seed 0).
+  The loss is training loss, so it keeps falling; the number of epochs was chosen on held-out clips, not on this curve.</p>
+  <span class="chip src">training notebook cells 19, 21</span><span class="chip src">logs of nppe2-full-lv3 / -vasm / -vas2</span>
+
+  <details class="check"><summary>If training loss is still falling at epoch 5, why not train for 10 epochs?</summary>
+  <div>Falling <i>training</i> loss only says the model fits the 900 clips better. On held-out clips, more capacity and more epochs
+  got worse (r 64, 8 epochs: 0.141 vs 0.133). With only 900 clips, it starts to memorise.</div></details>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="lora">
+  <div class="kicker">Chapter 8</div>
+  <h2>LoRA from zero</h2>
+  <p><b>The problem.</b> whisper-large-v3 has about <b>1.55 billion</b> weights. Updating all of them needs memory for the weights,
+  their gradients and the optimiser's two running averages: roughly 16 bytes per weight, about 25 GB. A Kaggle T4 has 15 GB.
+  And 900 clips are far too few to safely change 1.55 billion numbers.</p>
+  <p><b>The idea.</b> The change that fine-tuning makes to a weight matrix is usually simple. So don't learn the full change;
+  learn it as the product of two thin matrices.</p>
+
+  <div class="matrix" aria-label="W plus B times A">
+    <div class="mat" style="width:150px;height:150px">W<br>1280 × 1280<br>frozen</div>
+    <div class="op">+</div>
+    <div class="mat B" id="matB" style="width:14px;height:150px">B</div>
+    <div class="op">×</div>
+    <div class="mat A" id="matA" style="width:150px;height:14px">A</div>
+    <div class="op">=</div>
+    <div class="mat" style="width:150px;height:150px;border-color:var(--good)">W′<br>used by the model</div>
+  </div>
+  <div class="one"><b>LoRA (Low-Rank Adaptation).</b> W′ = W + (α / r) · B · A. W stays frozen. Only B (d × r) and A (r × d) are trained.
+  r is the <b>rank</b>, a small number (we used r = 32, α = 64, so the scale α / r = 2). B starts at all zeros, so at step 0
+  the model is exactly the original Whisper.</div>
+
+  <div class="card">
+    <b>Play with the rank.</b>
+    <div style="margin:8px 0">
+      <label class="ctl">Model</label>
+      <button class="lorafam on" data-fam="large">large (d = 1280, 32 decoder layers)</button>
+      <button class="lorafam" data-fam="medium">medium (d = 1024, 24 decoder layers)</button>
+    </div>
+    <div><label class="ctl">Rank r = <b id="rVal">32</b></label><input type="range" id="rSlider" min="0" max="7" value="5" style="width:260px;vertical-align:middle"></div>
+    <div class="out" id="loraOut"></div>
+  </div>
+
+  <h3>Where the LoRA pieces sit</h3>
+  <p>In every decoder layer, LoRA is added to 8 attention matrices and 2 feed-forward matrices:</p>
+  <div class="grid3">
+    <div class="card"><b>Self-attention</b><br><code>q_proj k_proj v_proj out_proj</code><br><span class="small muted">how the text so far is read</span></div>
+    <div class="card"><b>Cross-attention</b><br><code>q_proj k_proj v_proj out_proj</code><br><span class="small muted">how the decoder listens to the audio</span></div>
+    <div class="card"><b>Feed-forward</b><br><code>fc1 fc2</code><br><span class="small muted">the layer's "thinking" step</span></div>
+  </div>
+  <p>The encoder gets none (it is frozen). In code this is one regular expression: <code>.*decoder.*\.(q_proj|v_proj|k_proj|out_proj|fc1|fc2)</code>.</p>
+  <div class="one"><b>Go deeper:</b> <a href="attention.html">Inside one Whisper decoder layer</a> walks through self-attention, the causal mask,
+  cross-attention, the FFN, LayerNorm and every LoRA matrix with live, step-by-step demos (toy matrices, exact maths).</div>
+
+  <h3>Adapter or merged model?</h3>
+  <div class="grid2">
+    <div class="card"><b>Adapter (unmerged)</b><br>Save only A and B: <b>130 MB</b> (large) or <b>78 MB</b> (medium). To use it, load the original
+    base model from the Hub and attach the adapter. Your <b>three-model</b> notebook does this.</div>
+    <div class="card"><b>Merged</b><br>Compute W + 2·B·A once and save the whole model: <b>2.88 GB</b> (large) or <b>1.43 GB</b>. It loads like a normal
+    Whisper. The <b>six-model</b> set was saved this way. The score of a test sentence barely moved (−13.814 before, −13.806 after).</div>
+  </div>
+  <span class="chip src">Week 4 notebooks (LoRA r 16, α 32 on q/v of Llama-3.2-1B)</span><span class="chip src">lecture 4 p22–25</span><span class="chip src">training notebook cell 19 (<code>load_member</code>)</span><span class="chip src">NPPE-1 uses LoRA r 16 too</span>
+
+  <details class="check"><summary>A LoRA on a 1280 × 1280 matrix with r = 32: how many numbers does it train, compared with the full matrix?</summary>
+  <div>B is 1280 × 32 and A is 32 × 1280: 32 × (1280 + 1280) = <b>81,920</b>. The full matrix has 1280² = 1,638,400. So LoRA trains 5%
+  of that matrix. Over the whole decoder it is 34,078,720 numbers, about 2.2% of the model.</div></details>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="families">
+  <div class="kicker">Chapter 9</div>
+  <h2>Three families, one adapter each</h2>
+  <p>A <b>family</b> here means a different <b>base model</b>: a different starting checkpoint with different ears and a different writing habit.
+  We used three:</p>
+  <div class="grid3">
+    <div class="card fam" style="--c:var(--s1)"><h4><span class="dot"></span>whisper-large-v3</h4>
+      <div class="small">By OpenAI. 1,550M weights. Hears 128 mel bands. Trained on about 5 million hours of audio in many languages
+      (1M hours weakly labelled + 4M hours labelled by large-v2).</div>
+      <div class="small muted" style="margin-top:6px">Strength: the strongest general model. Wrote the most fillers out of the box (49).</div></div>
+    <div class="card fam" style="--c:var(--s2)"><h4><span class="dot"></span>vasista22/ whisper-hindi-medium</h4>
+      <div class="small">OpenAI's whisper-medium (769M) <b>fine-tuned on Hindi</b> by Vasista Sai Lodagala at the <b>Speech Lab, IIT Madras</b>,
+      on public Hindi corpora (GramVaani, ULCA, Shrutilipi, FLEURS). Its card reports WER 6.82 on FLEURS Hindi. Apache-2.0.</div>
+      <div class="small muted" style="margin-top:6px">Strength: a Hindi specialist, half the size, so it trains fastest (6 min).</div></div>
+    <div class="card fam" style="--c:var(--s3)"><h4><span class="dot"></span>vasista22/ whisper-hindi-large-v2</h4>
+      <div class="small">OpenAI's whisper-large-v2 (1,550M, 80 mel bands) fine-tuned on the same Hindi corpora by the same lab.
+      Its card reports WER 6.8 on FLEURS Hindi. Apache-2.0.</div>
+      <div class="small muted" style="margin-top:6px">Strength: large and Hindi-specialised.</div></div>
+  </div>
+  <p class="small muted">"vasista22" is just the Hugging Face username of the author. The two Hindi models were trained for a Whisper fine-tuning
+  sprint and are public. Each uses the processor (feature extractor + tokenizer) of the OpenAI model it started from.</p>
+
+  <h3>Why these three?</h3>
+  <ul>
+    <li><b>Each was the best of its kind.</b> With the same LoRA recipe, on held-out rows with text: large-v3 0.133, Hindi medium 0.138,
+    Hindi large-v2 0.139, against 0.161 for text-only repair. Other set-ups did no better: rank 16 with 3 epochs 0.139, rank 64 with 8
+    epochs 0.141, whisper-large-v3-turbo 0.139 to 0.144, cutting the audio window to 15 s 0.146.</li>
+    <li><b>They make different mistakes.</b> Different base models trained on different data hear and spell fillers differently. When
+    judges disagree for different reasons, adding their opinions cancels some errors. Together: <b>0.127</b>.</li>
+    <li><b>Other open Hindi models</b> (SPRING Lab's Hindi model, AI4Bharat's IndicConformer) were tested and gave no gain: they write
+    almost every hum as <span class="hi">हम्म</span>.</li>
+  </ul>
+  <h3>Three judges beat any one of them</h3>
+  <div id="chartFold"></div>
+  <details class="tbl"><summary>Numbers as a table</summary><table>
+    <tr><th>Held-out fold 0, 84 rows with every option scored</th><th class="n">Per-clip WER</th></tr>
+    <tr><td>Copy the clean text</td><td class="n">0.1823</td></tr><tr><td>Text-only repair</td><td class="n">0.1564</td></tr>
+    <tr><td>whisper-large-v3</td><td class="n">0.1158</td></tr><tr><td>whisper-hindi-medium</td><td class="n">0.1225</td></tr>
+    <tr><td>whisper-hindi-large-v2</td><td class="n">0.1132</td></tr><tr><td>All three, gains added</td><td class="n">0.0977</td></tr></table></details>
+
+  <h3>How the three opinions are combined</h3>
+  <p>For each option, each model gives a <b>gain</b> (its score minus its score for the unchanged text). We <b>add the three gains</b> and take the
+  option with the largest total. Switch the judges on and off: <span class="chip ill">illustrative numbers</span></p>
+  <div class="card">
+    <div id="ensBtns" style="margin-bottom:8px"></div>
+    <div id="ensOut"></div>
+  </div>
+
+  <h3>Why "one adapter per family", not one adapter for all?</h3>
+  <ul>
+    <li>An adapter is a <b>correction to one specific set of weights</b> (B·A is added to that model's W). It only fits the base model it was trained on.
+    large-v3 and Hindi medium don't even have the same matrix sizes (1280 vs 1024). So each family needs its own adapter.</li>
+    <li>Why only <b>one</b> per family in the hand-in? Our tests showed that adding a <b>second family</b> helps, but extra runs of the <b>same
+    family</b> barely do (0.1277 → 0.1227 when a second family joined; no further gain from more runs of the same families).</li>
+  </ul>
+  <span class="chip src">training notebook section 6 table</span><span class="chip src">author run notes "Ensemble rule check"</span><span class="chip src">model cards on huggingface.co</span>
+
+  <details class="check"><summary>Could you take the large-v3 adapter and attach it to whisper-hindi-large-v2? They are both "large".</summary>
+  <div>The shapes match (both are 1280-wide), so the code would run, but the result would be wrong. The adapter learned a correction to
+  large-v3's exact weights. Hindi large-v2 has different weights, so the same B·A would push it in a meaningless direction.</div></details>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="twosets">
+  <div class="kicker">Chapter 10</div>
+  <h2>"Two sets of models made with the training procedure"</h2>
+  <p>The <b>training procedure</b> (recipe) is fixed: decoder LoRA r 32, 5 epochs, lr 3e-4, all 900 clips. That recipe was <b>run twice</b>,
+  and each run left a set of models in your Hugging Face repo <code>your-username/dlp-nppe2-disfluency-restoration</code>:</p>
+  <div class="shelf">
+    <div class="card" style="border-top:4px solid var(--good)">
+      <div class="kicker" style="color:var(--good)">Set A · used in your hand-in</div>
+      <h4 style="margin:2px 0 8px">"first-three-models" folder</h4>
+      <div><span class="box" style="background:var(--s1)">large-v3</span><span class="box" style="background:var(--s2)">Hindi medium</span><span class="box" style="background:var(--s3)">Hindi large-v2</span></div>
+      <ul class="small">
+        <li><b>When:</b> the first run of the recipe, 28 Nov, as <b>three separate Kaggle sessions</b>, one per family:
+        <code>nppe2-full-lv3</code>, <code>nppe2-full-vasm</code> and <code>nppe2-full-vas2</code>.</li>
+        <li><b>Seeds:</b> one model per family (seed 0).</li>
+        <li><b>Saved as:</b> adapters, not merged (130 + 78 + 130 MB).</li>
+        <li><b>Used by:</b> <code>disfluency-restoration-inference-three-models</code>, your final J1:
+        public 0.112, <b>private 0.206</b>.</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:4px solid var(--ink-3)">
+      <div class="kicker" style="color:var(--ink-2)">Set B · the other final</div>
+      <h4 style="margin:2px 0 8px">six merged models at the top of the repo</h4>
+      <div><span class="box" style="background:var(--s1)">large-v3</span><span class="box" style="background:var(--s1)">large-v3 s1</span><span class="box" style="background:var(--s2)">medium</span><span class="box" style="background:var(--s2)">medium s1</span><span class="box" style="background:var(--s3)">large-v2</span><span class="box" style="background:var(--s3)">large-v2 s1</span></div>
+      <ul class="small">
+        <li><b>When:</b> the run of the training notebook itself, <code>nppe2-train-six-r1</code> (= the ZIP's <code>train.ipynb</code>), 29 Nov, 130 minutes on one T4.</li>
+        <li><b>Seeds:</b> two per family (seeds 0 and 1). Same recipe, different shuffling and dropout, so slightly different models.</li>
+        <li><b>Saved as:</b> merged full models, 14.4 GB in total.</li>
+        <li><b>Used by:</b> the six-model inference notebook, final J2: public 0.125, private 0.234.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Why the hand-in uses Set A</h3>
+  <ul>
+    <li>Set A scored better on <b>both</b> leaderboards (0.112 vs 0.125 public; 0.206 vs 0.234 private).</li>
+    <li>Cross-validation had Set B's recipe slightly ahead (0.174 vs 0.179), but the private gap is 0.028, less than <b>one</b> clip
+    (with 30 private clips, one clip moves the mean by 0.033). The two sets are equally good within noise.</li>
+    <li>Set A is smaller and simpler: 3 adapters of 78 to 130 MB instead of 14 GB, and inference takes 30 minutes.</li>
+  </ul>
+  <div class="one"><b>Say it honestly.</b> "My repo holds two sets made with the same training procedure. The three adapters come from my first run of
+  that procedure, in three separate Kaggle sessions. The six merged models come from the run of the training notebook itself.
+  The inference notebook loads the three adapters, because that set scored better on both boards." Never claim that the training
+  notebook's run produced the three adapters.</div>
+  <span class="chip src">author notes</span><span class="chip src">ZIP train.ipynb section 10</span>
+
+  <details class="check"><summary>What is a "seed", and why would two seeds of the same recipe give different models?</summary>
+  <div>A seed fixes the random choices: the order the 900 clips are shown in each epoch and which LoRA connections dropout switches
+  off. Different seeds give the same recipe slightly different journeys, so the final models disagree on some rows (about one row
+  in five, mostly on which filler). Adding them steadies the answer a little.</div></details>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="special">
+  <div class="kicker">Chapter 11</div>
+  <h2>The special cases: empty rows, broken words, spelling</h2>
+  <div class="grid3">
+    <div class="card"><b>Empty rows (10 in test)</b><br>The whole clip was a filler, so there is no text to insert into. Instead, the models score
+    a <b>panel</b> of 184 filler-only texts (<span class="hi">हम्म</span>, <span class="hi">हूं हूं</span>, …), and we add how common each was in training.
+    The best one wins. On held-out empty rows this beat "always say the most common filler" (0.762 vs 0.792).</div>
+    <div class="card"><b>Broken words</b><br>If the deleted filler was <span class="hi">ह</span>, words like <span class="hi">है</span> became <span class="hi">ै</span>.
+    These are easy to spot (a word that starts with a vowel sign). A text-only repairer rebuilds them from the training vocabulary.
+    On held-out rows this cut their error from 0.318 to 0.126, with no audio needed.</div>
+    <div class="card"><b>Spelling</b><br>The models usually <b>hear</b> the filler; the hard part is how it was spelled. On empty rows the models got the
+    <b>number</b> of filler words right in 65 of 86 rows, but the spelling often differed. Most remaining error is spelling.</div>
+  </div>
+  <h3>The one mistake: a spelling rule tuned on the public board</h3>
+  <p>The test set seemed to write lone hums as <span class="hi">हम्म</span> more often than training did. A label-free check in the notebook confirmed
+  the models insert <span class="hi">हम्म</span> in 15 of 80 test rows, against 52 of 808 (6.4%) on training folds. So the notebook switched on a rule
+  that writes lone fillers as <span class="hi">हम्म</span>. It helped on the public board but <b>cost 0.025 on private</b>: 0.181 without it, 0.206 with it.</p>
+  <div class="one"><b>Lesson.</b> When cross-validation and the public board disagree, trust cross-validation. On held-out training rows the rule
+  was slightly worse all along.</div>
+  <span class="chip src">inference notebook cell 29</span><span class="chip src">shared helpers <code>panel_pick</code>, <code>TextRestorer</code></span>
+
+  <details class="check"><summary>Why is "is this test set written in a different style?" a fair question, but tuning the rule on the public board not?</summary>
+  <div>Looking at the models' own predictions on test (no labels) is allowed and honest. Choosing a rule because it raised the public
+  score fits 70 clips that may not represent the other 30. The private board then punished it.</div></details>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="pipeline">
+  <div class="kicker">Chapter 12</div>
+  <h2>The two notebooks, end to end</h2>
+  <svg viewBox="0 0 820 170" width="100%" role="img" aria-label="Pipeline from training notebook to submission">
+    <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink-3)"/></marker></defs>
+    <rect x="10" y="40" width="210" height="90" rx="12" fill="var(--surface-2)" stroke="var(--line)"/>
+    <text x="115" y="70" text-anchor="middle" class="lbl">train.ipynb</text><text x="115" y="92" text-anchor="middle">validate, fine-tune, save</text><text x="115" y="112" text-anchor="middle">~2 hours on one T4</text>
+    <path d="M222 85 H300" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="303" y="40" width="210" height="90" rx="12" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="408" y="70" text-anchor="middle" class="lbl">Hugging Face repo</text><text x="408" y="92" text-anchor="middle">public, frozen weights</text><text x="408" y="112" text-anchor="middle">adapters + members.json</text>
+    <path d="M515 85 H593" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="596" y="40" width="210" height="90" rx="12" fill="var(--good-soft)" stroke="var(--good)"/>
+    <text x="701" y="70" text-anchor="middle" class="lbl">inference.ipynb</text><text x="701" y="92" text-anchor="middle">download, score, decide</text><text x="701" y="112" text-anchor="middle">30 min → submission.csv</text>
+    <text x="408" y="158" text-anchor="middle" style="font-size:12px">The evaluators run only the right-hand notebook. No training is allowed then.</text>
+  </svg>
+  <ul>
+    <li>The course asked for <b>two</b> notebooks: <code>train.ipynb</code> and <code>inference.ipynb</code>, plus <code>submission.csv</code>.</li>
+    <li>Training takes hours and is not exactly repeatable on GPUs; inference from fixed weights is. So weights are trained once, frozen on the Hub,
+    and the inference notebook only downloads them. Your evaluator-style rerun gave a <b>byte-identical</b> <code>submission.csv</code>.</li>
+    <li>On Kaggle these are <code>nppe2-train-six-r1</code> (training) and <code>disfluency-restoration-inference-three-models</code> (inference). Present them in that order.</li>
+  </ul>
+  <h3>What the inference notebook does, in plain words</h3>
+  <div class="flow">
+    <div class="step"><b>Load</b>Test audio + clean texts; download the 3 adapters.</div><div class="arr">→</div>
+    <div class="step"><b>Easy rows</b>Fix broken words; spot test rows that match a training transcript.</div><div class="arr">→</div>
+    <div class="step"><b>Score</b>Each model in turn: cache audio, score all options (11.2, 6.2, 11.5 min).</div><div class="arr">→</div>
+    <div class="step"><b>Decide</b>Add gains, apply the rule; panel for empty rows.</div><div class="arr">→</div>
+    <div class="step"><b>Write</b>Checks, then <code>submission.csv</code>.</div>
+  </div>
+  <span class="chip src">course grading document (hand-in)</span><span class="chip src">author notes</span>
+
+  <details class="check"><summary>Why can't the training code simply sit at the top of the inference notebook?</summary>
+  <div>Then the evaluators' run would retrain the models, which the course forbids during evaluation, and it would take hours instead of 30
+  minutes. It would also produce slightly different weights, so the CSV might not match.</div></details>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="results">
+  <div class="kicker">Chapter 13</div>
+  <h2>Results, and what they mean</h2>
+  <p><b>Validation</b> (five folds, every training row held out once, deletion simulated with the rule): per-clip WER by row length.</p>
+  <div class="legend"><span><i style="background:var(--base-1)"></i>copy the clean text</span><span><i style="background:var(--base-2)"></i>text-only repair</span><span><i style="background:var(--ours)"></i>three models (your method)</span></div>
+  <div id="chartLen"></div>
+  <details class="tbl"><summary>Numbers as a table</summary><table id="tblLen"></table></details>
+  <p>All rows together: copy 0.251 → text-only 0.207 → <b>three models 0.179</b>. Long rows were already easy; the method earns its keep on short rows.
+  Empty rows stay hard (spelling).</p>
+  <div class="grid3">
+    <div class="card"><div class="big">0.179</div>five-fold validation (894 rows)</div>
+    <div class="card"><div class="big">0.112</div>public board (70 clips)</div>
+    <div class="card"><div class="big">0.206</div>private board (30 clips), rank 30 of 135. Without the spelling rule: 0.181 (rank 15).</div>
+  </div>
+  <p class="small muted">Why private differs from validation: 30 clips is tiny. One clip moves the mean by 0.033, and random sets of 30 held-out clips
+  score anywhere from about 0.09 to 0.28 with the same method. 0.206 fits the 0.179 estimate.</p>
+  <span class="chip src">ZIP train.ipynb section 4 (five-fold table)</span><span class="chip src">author notes</span>
+</section>
+
+<!-- ============================================================ 14 -->
+<section id="say">
+  <div class="kicker">Chapter 14</div>
+  <h2>Say it yourself</h2>
+  <h3>Your four questions, short answers</h3>
+  <div class="card"><b>What is LoRA?</b> A way to fine-tune a huge model cheaply: freeze the original weights W and learn a small correction
+  B·A made of two thin matrices of rank r. Only about 2% of the weights train, it fits on a T4, and the result can be saved as a small adapter file.</div>
+  <div class="card"><b>What are the "two sets of models made with the training procedure"?</b> The same recipe was run twice. Set A: one adapter per family,
+  three separate Kaggle sessions (used in your hand-in). Set B: two seeds per family, six merged models, from the training notebook's own run (your other final).</div>
+  <div class="card"><b>Why three LoRA adapters, one per family?</b> Each family is a different base model, and an adapter only fits its own base. Three different
+  judges make different mistakes, so adding their gains beats any single one (0.098 vs 0.113 to 0.123 on fold 0). More seeds of the same family added little.</div>
+  <div class="card"><b>What are vasista22 whisper-hindi-medium / large-v2, and why these three?</b> OpenAI's whisper-medium and whisper-large-v2, fine-tuned on public
+  Hindi speech by Vasista Sai Lodagala (Speech Lab, IIT Madras). With large-v3 they were the three best set-ups we tested, and they come from different
+  starting points, so they disagree usefully.</div>
+  <div class="card"><b>If the examiner asks: "Aren't you just exploiting how the test file was made?"</b><br>
+  "Partly, and I say so. The task is to restore the verbatim transcript, and I learned how the clean side was made from the
+  provided data only, then checked it by simulation, which the host's own overview calls a key part of the task. Two pieces depend on
+  this dataset: ruling out fillers still visible in the clean text, and repairing broken words. The core, a fine-tuned Whisper
+  scoring filler insertions against the audio, would carry over to real clean text; I would only widen the list of options
+  (any filler, several kinds, more copies). The one piece that fitted the public board, the spelling rule, cost me 0.025 on private,
+  and I would drop it."</div>
+  <h3>The one-minute version</h3>
+  <div class="one">"The clean text is the original with one listed filler deleted everywhere, so nearly every word is given. I don't transcribe. I build the
+  few texts the rule allows, the clean text with one filler at one gap, and use Whisper as a judge: teacher forcing gives log P(text | audio) for each.
+  I fine-tuned three Whisper models with LoRA on the decoder so they learn how this dataset writes fillers, and I add their gains. Short rows always take
+  the best insertion; long rows only if it beats the unchanged text. Text rules fix broken words and empty rows. Five-fold validation 0.179 against 0.251
+  for copying; private 0.206."</div>
+  <h3>Glossary</h3>
+  <table>
+    <tr><td><b>Disfluency / filler</b></td><td>a hesitation sound written as a word: <span class="hi">हम्म, उम्म, अह</span></td></tr>
+    <tr><td><b>Verbatim transcript</b></td><td>exactly what was said, fillers included</td></tr>
+    <tr><td><b>Candidate / option</b></td><td>one possible answer: clean text + one filler at one gap</td></tr>
+    <tr><td><b>Teacher forcing</b></td><td>feeding the true (or candidate) text to the decoder and reading each token's probability</td></tr>
+    <tr><td><b>Gain</b></td><td>score(candidate) − score(unchanged clean text)</td></tr>
+    <tr><td><b>Family</b></td><td>a different base checkpoint (large-v3, Hindi medium, Hindi large-v2)</td></tr>
+    <tr><td><b>Adapter</b></td><td>the saved LoRA matrices A and B for one model</td></tr>
+    <tr><td><b>Merge</b></td><td>folding W + (α/r)·B·A into the weights so no adapter is needed</td></tr>
+    <tr><td><b>Seed</b></td><td>the number that fixes the random choices of a run</td></tr>
+    <tr><td><b>Fold / held-out</b></td><td>a slice of training clips kept out of training and used to measure the method</td></tr>
+  </table>
+</section>
+
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip=$("#tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(t){tip.innerHTML=t.dataset.tip;tip.style.display="block";
+  const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px";}else tip.style.display="none";});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- table of contents highlight ---------- */
+const secs=$$("main section");const links=$$("#toc a");
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}})},{rootMargin:"-30% 0px -60% 0px"});
+secs.forEach(s=>io.observe(s));
+
+/* ---------- WER calculator ---------- */
+function align(ref,hyp){const r=ref.split(/\s+/).filter(Boolean),h=hyp.split(/\s+/).filter(Boolean);const n=r.length,m=h.length;
+  const d=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i===0?j:(j===0?i:0)));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(r[i-1]===h[j-1]?0:1));
+  const ops=[];let i=n,j=m;
+  while(i>0||j>0){
+    if(i>0&&j>0&&d[i][j]===d[i-1][j-1]+(r[i-1]===h[j-1]?0:1)){ops.push({op:r[i-1]===h[j-1]?"=":"S",r:r[i-1],h:h[j-1]});i--;j--;}
+    else if(i>0&&d[i][j]===d[i-1][j]+1){ops.push({op:"D",r:r[i-1]});i--;}
+    else{ops.push({op:"I",h:h[j-1]});j--;}
+  }
+  return {ops:ops.reverse(),n};}
+function runWer(){const a=align($("#werRef").value,$("#werHyp").value);let S=0,D=0,I=0;
+  const toks=a.ops.map(o=>{if(o.op==="=")return `<span class="tok">${esc(o.r)}</span>`;
+    if(o.op==="S"){S++;return `<span class="tok broken" data-tip="substitution: ${esc(o.r)} → ${esc(o.h)}">${esc(o.h)}</span>`;}
+    if(o.op==="D"){D++;return `<span class="tok gone" data-tip="deletion: missing ${esc(o.r)}">${esc(o.r)}</span>`;}
+    I++;return `<span class="tok ins" data-tip="insertion: extra ${esc(o.h)}">${esc(o.h)}</span>`;}).join("");
+  const w=a.n?((S+D+I)/a.n):null;
+  $("#werOut").innerHTML=`<div>${toks||'<span class="muted">(nothing)</span>'}</div>
+  <div style="margin-top:6px">S = ${S}, D = ${D}, I = ${I}, N = ${a.n} → <b>WER = ${w===null?"undefined (empty truth)":`(${S}+${D}+${I}) / ${a.n} = ${w.toFixed(3)}`}</b></div>
+  <div class="small muted">Red strike = missing word, red dashed = wrong word, green = extra word. Hover a word for details.</div>`;}
+$("#werRef").addEventListener("input",runWer);$("#werHyp").addEventListener("input",runWer);
+$$("[data-wer]").forEach(b=>b.addEventListener("click",()=>{const [r,h]=b.dataset.wer.split("|");$("#werRef").value=r;$("#werHyp").value=h;runWer();}));
+runWer();
+
+/* ---------- the cleaning rule ---------- */
+const ITEMS=["अम्","हां","आँ","हह","उह","हुह्ह","ओ","अम्म","हाहा","हुंह","ह ह ह ह","ओह","ह","अ अ","हूं हूं","अहं","ह ह","आंह","हहह","उ","ह ह ह","अन्न","हुह","उम्म","अह","हम्म","आं","हुं हुं","अं"];
+const ROWS=[
+  {id:"2519094475",t:"हम्म तो आपने कुतुब मीनार में क्या देखा"},
+  {id:"4724716515",t:"आज छठ हैं नहीं नहीं छठ है है ह"},
+  {id:"0380870482",t:"हम्म अच्छा"},
+  {id:"0590517326",t:"उम्म उम्म उम्म"},
+  {id:"7551512278",t:"जी जी हम्म हम्म जी जी जी जी"},
+  {id:"4070630729",t:"हूं हूं जी"},
+  {id:"2714645334",t:"हम हम ह ह ह तो वह बहुत इतना सुन्दा लगता है नहीं"}];
+const norm=s=>s.split(/\s+/).filter(Boolean).join(" ");
+const hostClean=(t,it)=>norm(t.split(it).join(""));
+function tokenItems(t){const tk=t.split(" ");return ITEMS.filter(d=>{const q=d.split(" ");for(let i=0;i+q.length<=tk.length;i++){if(q.every((w,k)=>tk[i+k]===w))return true;}return false;});}
+const broken=w=>/^\p{M}/u.test(w);
+ROWS.forEach((r,i)=>$("#ruleRow").insertAdjacentHTML("beforeend",`<option value="${i}">${r.t}</option>`));
+function fillItems(){const r=ROWS[+$("#ruleRow").value];const its=tokenItems(r.t);$("#ruleItem").innerHTML=its.map(d=>`<option>${d}</option>`).join("");runRule();}
+function runRule(){const r=ROWS[+$("#ruleRow").value],it=$("#ruleItem").value;const out=hostClean(r.t,it);
+  const parts=it.split(" ");
+  const orig=r.t.split(" ").map(w=>{if(w===it||parts.includes(w))return `<span class="tok fill" data-tip="this is the filler: it will be deleted">${w}</span>`;
+    if(w.includes(it))return `<span class="tok broken" data-tip="the filler's letters sit inside this word, so they get cut out of it too">${w}</span>`;
+    return `<span class="tok">${w}</span>`;}).join("");
+  const cleanToks=out?out.split(" ").map(w=>`<span class="tok ${broken(w)?"broken":""}" ${broken(w)?'data-tip="broken word: it starts with a vowel sign, because ह was cut out of it"':""}>${w}</span>`).join(""):'<span class="muted">(empty: the whole clip was this filler)</span>';
+  const nb=out?out.split(" ").filter(broken).length:0;
+  $("#ruleOut").innerHTML=`<div class="small muted">Original training transcript (orange = the filler; red dashed = a word that contains it):</div><div>${orig}</div>
+  <div class="small muted" style="margin-top:8px">After deleting every <span class="hi">${it}</span>:</div><div>${cleanToks}</div>
+  <div class="small" style="margin-top:6px">${!out?"An <b>empty</b> clean text, like the 10 empty test rows.":nb?`<b>${nb} broken word(s)</b>, exactly like the test file's <span class="hi">ै</span> and <span class="hi">ो</span>.`:"A normal-looking clean text."}</div>`;}
+$("#ruleRow").addEventListener("change",fillItems);$("#ruleItem").addEventListener("change",runRule);fillItems();
+
+/* ---------- candidates ---------- */
+const CLEAN="तो आपने कुतुब मीनार में क्या देखा", TRUE_ITEM="हम्म", TRUE_GAP=0;
+const allowed=ITEMS.filter(d=>!CLEAN.includes(d));
+$("#candItem").innerHTML=allowed.map(d=>`<option ${d===TRUE_ITEM?"selected":""}>${d}</option>`).join("");
+function runCand(){const it=$("#candItem").value;const w=CLEAN.split(" ");const lines=[];
+  for(let g=0;g<=w.length;g++){const parts=[...w.slice(0,g).map(x=>`<span class="tok">${x}</span>`),`<span class="tok ${it===TRUE_ITEM&&g===TRUE_GAP?"ins":"fill"}">${it}</span>`,...w.slice(g).map(x=>`<span class="tok">${x}</span>`)];
+    lines.push(`<div><span class="chip">gap ${g}</span>${parts.join("")}${it===TRUE_ITEM&&g===TRUE_GAP?' <span class="ok small">← the true original</span>':""}</div>`);}
+  $("#candOut").innerHTML=`<div class="small muted">The clean text has ${w.length} words, so ${w.length+1} gaps. Fillers still visible in it are ruled out: ${ITEMS.length-allowed.length} of 29 here, leaving ${allowed.length}.</div>
+  ${lines.join("")}
+  <div style="margin-top:8px"><b>${allowed.length} fillers × ${w.length+1} gaps = ${allowed.length*(w.length+1)} single insertions</b>, plus the unchanged text. One of them is the answer.</div>`;}
+$("#candItem").addEventListener("change",runCand);runCand();
+
+/* ---------- LoRA slider ---------- */
+const RANKS=[1,2,4,8,16,32,64,128];let fam="large";
+const FAM={large:{d:1280,L:32,ffn:5120,base:1550e6,name:"large (large-v3 or Hindi large-v2)"},medium:{d:1024,L:24,ffn:4096,base:769e6,name:"Hindi medium"}};
+function runLora(){const r=RANKS[+$("#rSlider").value];$("#rVal").textContent=r;const f=FAM[fam];
+  const perMat=r*(f.d+f.d), full=f.d*f.d, perLayer=8*r*(2*f.d)+2*r*(f.d+f.ffn), tot=perLayer*f.L;
+  const mib=tot*4/1048576;const pct=tot/f.base*100;
+  const th=Math.round(4+r*0.9)+"px";$("#matB").style.width=th;$("#matA").style.height=th;
+  $("#loraOut").innerHTML=`<table>
+  <tr><td>One ${f.d} × ${f.d} attention matrix: full fine-tuning trains</td><td class="n">${full.toLocaleString("en-US")}</td></tr>
+  <tr><td>LoRA trains r × (${f.d} + ${f.d})</td><td class="n"><b>${perMat.toLocaleString("en-US")}</b> (${(perMat/full*100).toFixed(1)}%)</td></tr>
+  <tr><td>Whole decoder: 8 attention + fc1 + fc2 in each of ${f.L} layers</td><td class="n"><b>${tot.toLocaleString("en-US")}</b> weights</td></tr>
+  <tr><td>Share of the whole ${f.name} model (~${(f.base/1e6).toLocaleString("en-US")}M)</td><td class="n">${pct.toFixed(2)}%</td></tr>
+  <tr><td>Adapter file (fp32, 4 bytes each)</td><td class="n">${mib.toFixed(1)} MB</td></tr></table>
+  <div class="small muted">${r===32?"This is the setting you used. The training log printed exactly this count ("+(fam==="large"?"34.1M":"20.4M")+").":"You used r = 32. Bigger r = more capacity, more memory and a higher risk of overfitting 900 clips (r 64 scored worse)."}</div>`;}
+$("#rSlider").addEventListener("input",runLora);
+$$(".lorafam").forEach(b=>b.addEventListener("click",()=>{fam=b.dataset.fam;$$(".lorafam").forEach(x=>x.classList.toggle("on",x===b));runLora();}));
+runLora();
+
+/* ---------- ensemble demo (illustrative) ---------- */
+const FAMS=[{k:"lv3",n:"large-v3",c:"--s1"},{k:"med",n:"Hindi medium",c:"--s2"},{k:"lv2",n:"Hindi large-v2",c:"--s3"}];
+const OPTS=[{t:"<b>हम्म</b> तो आपने कुतुब मीनार…",g:{lv3:1.3,med:0.4,lv2:0.9},truth:true},
+            {t:"<b>उम्म</b> तो आपने कुतुब मीनार…",g:{lv3:0.6,med:1.1,lv2:-0.2}},
+            {t:"<b>हां</b> तो आपने कुतुब मीनार…",g:{lv3:0.3,med:-0.5,lv2:0.2}},
+            {t:"तो <b>हम्म</b> आपने कुतुब मीनार…",g:{lv3:-2.1,med:-1.4,lv2:-1.8}}];
+const onF={lv3:true,med:true,lv2:true};
+$("#ensBtns").innerHTML=FAMS.map(f=>`<button class="ens on" data-k="${f.k}"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(${f.c});margin-right:6px"></span>${f.n}</button>`).join(" ");
+function runEns(){const act=FAMS.filter(f=>onF[f.k]);let best=-1e9,bi=-1;
+  const sums=OPTS.map((o,i)=>{const s=act.reduce((a,f)=>a+o.g[f.k],0);if(act.length&&s>best){best=s;bi=i;}return s;});
+  const rows=OPTS.map((o,i)=>`<tr><td class="hi">${o.t}${o.truth?' <span class="small ok">(true)</span>':""}</td>${FAMS.map(f=>`<td class="n" style="${onF[f.k]?"":"opacity:.3"}">${o.g[f.k]>0?"+":""}${o.g[f.k].toFixed(1)}</td>`).join("")}<td class="n"><b>${act.length?(sums[i]>0?"+":"")+sums[i].toFixed(1):"—"}</b></td><td>${i===bi?(o.truth?'<span class="ok">picked ✓</span>':'<span class="no">picked ✗</span>'):""}</td></tr>`).join("");
+  $("#ensOut").innerHTML=`<table><tr><th>Option</th>${FAMS.map(f=>`<th class="n">${f.n}</th>`).join("")}<th class="n">sum of gains</th><th></th></tr>${rows}</table>
+  <div class="small muted">Try "Hindi medium" alone: it prefers the wrong filler. Add the other two and the sum picks the true one. That is why we combine judges.</div>`;}
+$$(".ens").forEach(b=>b.addEventListener("click",()=>{onF[b.dataset.k]=!onF[b.dataset.k];b.classList.toggle("on",onF[b.dataset.k]);runEns();}));
+runEns();
+
+/* ---------- charts ---------- */
+function hbar(el,data,{max,fmt=v=>v.toFixed(3),labelW=230,unit=""}={}){
+  const W=760,bh=16,gap=14,top=8,h=top+data.length*(bh+gap)+18;max=max||Math.max(...data.map(d=>d.v))*1.12;
+  const x=v=>labelW+(W-labelW-70)*v/max;let s=`<svg viewBox="0 0 ${W} ${h}" width="100%" role="img">`;
+  for(let t=0;t<=4;t++){const v=max*t/4,xx=x(v);s+=`<line class="grid" x1="${xx}" x2="${xx}" y1="${top-4}" y2="${h-18}"/><text x="${xx}" y="${h-4}" text-anchor="middle">${fmt(v)}</text>`;}
+  data.forEach((d,i)=>{const y=top+i*(bh+gap);s+=`<text class="lbl" x="${labelW-10}" y="${y+bh-3}" text-anchor="end">${d.l}</text>
+    <rect x="${labelW}" y="${y}" width="${Math.max(2,x(d.v)-labelW)}" height="${bh}" rx="4" fill="${d.c}"/>
+    <rect x="${labelW}" y="${y-5}" width="${W-labelW}" height="${bh+10}" fill="transparent" data-tip="${d.l}: <b>${fmt(d.v)}${unit}</b>${d.n?"<br>"+d.n:""}"/>
+    <text class="val" x="${x(d.v)+6}" y="${y+bh-3}">${fmt(d.v)}${unit}</text>`;});
+  el.innerHTML=s+"</svg>";}
+function render(){
+  hbar($("#chartZs"),[{l:"whisper-large-v3",v:49,c:css("--s1")},{l:"whisper-hindi-large-v2",v:19,c:css("--s3")},{l:"whisper-hindi-medium",v:7,c:css("--s2")}],{max:1345,fmt:v=>Math.round(v).toString(),unit:"",labelW:200});
+  $("#chartZs").insertAdjacentHTML("beforeend",'<div class="small muted">The scale runs to 1,345, the number of fillers actually spoken: the bars are tiny on purpose.</div>');
+  // simulated vs test: grouped horizontal
+  const sim=[{l:"empty clean text · our simulation",v:9.2,c:css("--base-2")},{l:"empty clean text · real test",v:10.0,c:css("--ours")},
+             {l:"broken words · our simulation",v:7.1,c:css("--base-2")},{l:"broken words · real test",v:7.0,c:css("--ours")}];
+  hbar($("#chartSim"),sim,{max:12,fmt:v=>v.toFixed(1),unit:"%",labelW:250});
+  hbar($("#chartFold"),[{l:"copy the clean text",v:.1823,c:css("--base-1")},{l:"text-only repair",v:.1564,c:css("--base-2")},
+    {l:"whisper-large-v3",v:.1158,c:css("--s1")},{l:"whisper-hindi-medium",v:.1225,c:css("--s2")},{l:"whisper-hindi-large-v2",v:.1132,c:css("--s3")},
+    {l:"all three, gains added",v:.0977,c:css("--ours"),n:"lower is better"}],{max:.2,fmt:v=>v.toFixed(3),labelW:200});
+  lossChart();lenChart();}
+function lossChart(){
+  const S=[{n:"large-v3",c:css("--s1"),v:[.3138,.2037,.1351,.0810,.0494],t:"10.9 min"},{n:"Hindi medium",c:css("--s2"),v:[.2885,.1715,.0932,.0446,.0195],t:"6.3 min"},{n:"Hindi large-v2",c:css("--s3"),v:[.2864,.1810,.1140,.0623,.0330],t:"10.6 min"}];
+  const W=760,H=280,L=50,R=130,T=14,B=36;const x=i=>L+(W-L-R)*i/4,y=v=>T+(H-T-B)*(1-v/.35);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="training loss per epoch">`;
+  [0,.1,.2,.3].forEach(v=>{s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;});
+  for(let i=0;i<5;i++)s+=`<text x="${x(i)}" y="${H-14}" text-anchor="middle">epoch ${i+1}</text>`;
+  s+=`<text x="${L}" y="${T-2}" style="font-size:11.5px">loss</text>`;
+  const ends=S.map(q=>y(q.v[4]));const ly=[...ends];for(let k=0;k<3;k++)for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!==b&&Math.abs(ly[a]-ly[b])<16&&ly[a]>=ly[b])ly[a]=ly[b]+16;
+  S.forEach((q,k)=>{s+=`<polyline fill="none" stroke="${q.c}" stroke-width="2" points="${q.v.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>`;
+    q.v.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${q.c}" stroke="var(--surface)" stroke-width="2"/><circle cx="${x(i)}" cy="${y(v)}" r="12" fill="transparent" data-tip="${q.n}, epoch ${i+1}: loss <b>${v.toFixed(4)}</b>"/>`;});
+    s+=`<text class="lbl" x="${x(4)+10}" y="${ly[k]+4}">${q.n}</text>`;});
+  $("#chartLoss").innerHTML=s+"</svg>";
+  $("#tblLoss").innerHTML=`<tr><th>Model</th>${[1,2,3,4,5].map(e=>`<th class="n">epoch ${e}</th>`).join("")}<th class="n">train time</th></tr>`+S.map(q=>`<tr><td>${q.n}</td>${q.v.map(v=>`<td class="n">${v.toFixed(4)}</td>`).join("")}<td class="n">${q.t}</td></tr>`).join("");}
+function lenChart(){
+  const G=[{g:"empty (86 rows)",v:[1.000,.764,.732]},{g:"1–2 words (108)",v:[.557,.535,.431]},{g:"3–8 words (109)",v:[.293,.240,.183]},{g:"9+ words (591)",v:[.078,.059,.052]}];
+  const N=["copy the clean text","text-only repair","three models"],C=[css("--base-1"),css("--base-2"),css("--ours")];
+  const W=760,H=300,L=46,T=16,B=40,gw=(W-L-10)/G.length,bw=34,y=v=>T+(H-T-B)*(1-v/1.05);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="per-clip WER by row length">`;
+  [0,.25,.5,.75,1].forEach(v=>{s+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`;});
+  G.forEach((g,i)=>{const cx=L+gw*i+gw/2;s+=`<text class="lbl" x="${cx}" y="${H-16}" text-anchor="middle">${g.g}</text>`;
+    g.v.forEach((v,k)=>{const bx=cx-(3*bw+4)/2+k*(bw+2);s+=`<rect x="${bx}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" rx="4" fill="${C[k]}"/>
+      <rect x="${bx}" y="${T}" width="${bw}" height="${y(0)-T}" fill="transparent" data-tip="${g.g}<br>${N[k]}: <b>${v.toFixed(3)}</b>"/>`;
+      if(k===2)s+=`<text class="val" x="${bx+bw/2}" y="${y(v)-6}" text-anchor="middle">${v.toFixed(3)}</text>`;});});
+  $("#chartLen").innerHTML=s+"</svg>";
+  $("#tblLen").innerHTML=`<tr><th>Rows</th>${N.map(n=>`<th class="n">${n}</th>`).join("")}</tr>`+G.map(g=>`<tr><td>${g.g}</td>${g.v.map(v=>`<td class="n">${v.toFixed(3)}</td>`).join("")}</tr>`).join("")+
+   `<tr><td><b>all 894 rows</b></td><td class="n">0.251</td><td class="n">0.207</td><td class="n"><b>0.179</b></td></tr>`;}
+render();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+</script>
+<a href="../" aria-label="All course pages" style="position:fixed;right:14px;bottom:10px;z-index:9999;padding:6px 11px;border-radius:8px;background:#0a7069;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← All pages</a>
+</body>
+</html>

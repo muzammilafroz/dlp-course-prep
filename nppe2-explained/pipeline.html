@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPPE-2 training notebook, traced on real rows</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --surface-2:#f6f7f9; --surface-3:#eceef2; --line:#dcdfe5;
+  --ink:#191919; --ink-2:#555b66; --ink-3:#8a909b;
+  --accent:#257de0; --accent-soft:#e7f1fd;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --base-1:#c9ced6; --base-2:#9aa1ad;
+  --good:#0a7d2c; --good-soft:#e6f4ea; --warn:#9a5b00; --warn-soft:#fdf2e0; --bad:#c02f30; --bad-soft:#fbe9e9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --surface:#191919; --surface-2:#222326; --surface-3:#2c2e33; --line:#3a3d44;
+    --ink:#efefef; --ink-2:#b4b8c0; --ink-3:#8a909b;
+    --accent:#338ced; --accent-soft:#1d2a3a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --base-1:#4a4e57; --base-2:#6d727d;
+    --good:#4cc46e; --good-soft:#1c2b20; --warn:#e3a33a; --warn-soft:#2e2615; --bad:#eb6263; --bad-soft:#331d1d;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+pre{font:13px/1.5 Consolas,"Cascadia Mono",monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:8px 0}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1290px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line);font-size:14px}
+nav.toc b{display:block;margin-bottom:8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 8px;border-radius:6px;line-height:1.35}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.toc .grp{margin:12px 0 4px 8px;font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+main{padding:0 40px 120px;max-width:990px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}main{padding:0 16px 80px}}
+h1{font-size:34px;line-height:1.2;margin:26px 0 6px}
+h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+h3{font-size:17px;margin:22px 0 6px}
+section{padding:34px 0 30px;border-bottom:1px solid var(--line)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.lede{font-size:17px;color:var(--ink-2);margin:6px 0 14px}
+.one{background:var(--accent-soft);border-left:4px solid var(--accent);padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0}
+.one b:first-child{color:var(--accent)}
+.doubt{background:var(--warn-soft);border-left:4px solid var(--warn);padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0}
+.doubt>b:first-child{color:var(--warn)}
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.src::before{content:"Source: ";color:var(--ink-3)}
+.chip.ill,.chip.toy{border-color:var(--warn);color:var(--warn)}
+.chip.real{border-color:var(--good);color:var(--good)}
+details.check{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details.check summary{cursor:pointer;font-weight:600}
+details.check summary::before{content:"Check yourself: ";color:var(--accent)}
+details.check div{margin-top:8px;color:var(--ink-2)}
+details.qa{border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:8px 0;background:var(--surface-2)}
+details.qa summary{cursor:pointer;font-weight:600}
+details.qa div{margin-top:8px;color:var(--ink-2)}
+button{font:inherit;font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{background:var(--surface-2)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+label.ctl{font-size:14px;color:var(--ink-2);margin-right:10px;white-space:nowrap}
+input[type=range]{vertical-align:middle}
+.muted{color:var(--ink-2)} .small{font-size:13.5px}
+.out{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+table{border-collapse:collapse;font-size:14px;margin:6px 0}
+table.full{width:100%}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-2);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.heat{border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.heat td,.heat th{border:none;padding:0;text-align:center;min-width:38px;height:26px;border-radius:4px;vertical-align:middle}
+.heat th{color:var(--ink-3);font-weight:500;cursor:pointer}
+.heat th.corner{cursor:default;font-size:11px;text-align:right;padding-right:6px;min-width:96px;line-height:1.2}
+.heat th.on{color:var(--accent);font-weight:700}
+.heat td{cursor:pointer;color:var(--ink)}
+.heat td.inrow{box-shadow:inset 0 0 0 2px var(--s1)}
+.heat td.incol{box-shadow:inset 0 0 0 2px var(--s2)}
+.heat td.tp{box-shadow:inset 0 0 0 3px var(--ink)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:10px 0}
+.flow .step{flex:1 1 120px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;cursor:pointer}
+.flow .step:hover{border-color:var(--accent)}
+.flow .step b{display:block;font-size:14px}
+.flow .arr{align-self:center;color:var(--ink-3)}
+.flow .step.new{border-color:var(--warn);background:var(--warn-soft)}
+.flow .step.lora{border-color:var(--good);background:var(--good-soft)}
+.tk{display:inline-block;min-width:30px;text-align:center;font-size:11.5px;padding:0 5px;border-radius:999px;background:var(--surface-3);color:var(--ink-2);margin-right:4px;font-variant-numeric:tabular-nums}
+ol.ex{padding-left:28px;margin:6px 0;font-size:14.5px}
+ol.ex li{margin:3px 0}
+.pc{display:inline-block;padding:2px 6px;margin:2px;border-radius:5px;background:var(--surface-3);font:13px Consolas,monospace}
+.pc.cont{background:var(--accent-soft);color:var(--accent);outline:1px solid var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.seq{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:8px;border:1px dashed var(--line);border-radius:8px;margin:8px 0}
+.seq span{font:13px Consolas,monospace;padding:4px 8px;border-radius:6px;background:var(--good-soft);border:1px solid var(--good)}
+.puz button{margin:3px;font-family:Consolas,monospace;font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--ink-2)}
+.mono{font-family:Consolas,monospace;font-size:13px}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}.warnc{color:var(--warn)}
+.blur{filter:blur(5px);cursor:pointer;transition:filter .2s}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--surface);font-size:13px;padding:7px 10px;border-radius:6px;max-width:340px;display:none;line-height:1.45}
+svg text{fill:var(--ink-2);font-size:12.5px}
+svg .lbl{fill:var(--ink);font-size:13px;font-weight:600}
+svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+svg .axis{stroke:var(--ink-3)}
+</style>
+<style>
+body{font-family:"Segoe UI","Nirmala UI",system-ui,-apple-system,sans-serif}
+.hi{font-family:"Nirmala UI","Mangal","Segoe UI",sans-serif}
+.del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through;border-radius:3px;padding:0 2px}
+.ins{background:var(--good-soft);color:var(--good);border-radius:3px;padding:0 2px;font-weight:600}
+.brk{outline:2px solid var(--bad);border-radius:3px;padding:0 2px}
+.wchip{display:inline-block;margin:2px 3px;padding:2px 7px;border-radius:6px;background:var(--surface-3);font-size:15px}
+.wchip.match{background:var(--good-soft);outline:1px solid var(--good)}
+.wchip.gap{background:none;color:var(--ink-3);font-size:12px;padding:2px 2px}
+.ex3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:860px){.ex3{grid-template-columns:1fr}}
+.excard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);font-size:14px}
+.excard b.k{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:22px;margin-right:6px}
+.vt{font-family:Consolas,monospace;font-size:12.5px;color:var(--accent)}
+table.tkt{border-collapse:separate;border-spacing:2px;font:11px Consolas,monospace}
+table.tkt td,table.tkt th{border:none;padding:2px 3px;text-align:center;min-width:34px;border-radius:4px}
+table.tkt th{color:var(--ink-3);font-weight:500;text-align:right;white-space:nowrap}
+table.tkt td.pf{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}
+table.tkt td.tx{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--ink)}
+table.tkt td.eo{background:color-mix(in srgb,var(--good) 24%,transparent);color:var(--good)}
+table.tkt td.pd{background:none;color:var(--ink-3);outline:1px dashed var(--line);outline-offset:-2px}
+table.tkt td.ig{color:var(--ink-3)}
+table.tkt td.on{outline:2px solid var(--s2);outline-offset:-1px}
+table.tkt td.wb{border-left:2px solid var(--ink-3)}
+.gainc{font:12px Consolas,monospace;text-align:center;min-width:46px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.code{font:13px/1.5 Consolas,"Cascadia Mono",monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;white-space:pre;overflow-x:auto}
+.code .c{color:var(--ink-3)}
+.code .v{color:var(--accent);font-weight:600}
+.state{font:12.5px Consolas,monospace;background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <b>Training notebook, traced</b>
+  <a href="#start">0. Map and the three rows</a>
+  <div class="grp">Data and cleaning</div>
+  <a href="#load">1. Loading</a>
+  <a href="#rule">2. The cleaning rule</a>
+  <a href="#folds">3. Folds and the held-out task</a>
+  <a href="#wer">4. Scoring a row: row_wer</a>
+  <a href="#restorer">5. TextRestorer</a>
+  <div class="grp">Model and training</div>
+  <a href="#tokens">6. What Whisper reads</a>
+  <a href="#member">7. load_member + LoRA</a>
+  <a href="#encoder">8. cache_encoder</a>
+  <a href="#fit">9. fit(): one batch</a>
+  <a href="#sched">10. fit(): steps and lr</a>
+  <div class="grp">Scoring and deciding</div>
+  <a href="#probe">11. probe(): step by step</a>
+  <a href="#decide">12. Deciding: one model, three</a>
+  <a href="#empty">13. Empty rows: the panel</a>
+  <div class="grp">Ending</div>
+  <a href="#final">14. Final models and merging</a>
+  <a href="#results">15. The numbers it printed</a>
+  <a href="#infer">16. Helpers for inference</a>
+  <a href="#check">17. Say it yourself</a>
+  <a href="index.html" style="margin-top:10px">← NPPE-2 explained</a>
+  <a href="attention.html">→ Inside a decoder layer</a>
+</nav>
+<main>
+
+<!-- ============================================================ 0 -->
+<section id="start">
+  <div class="kicker">Start here</div>
+  <h1>The training notebook, traced on three real rows</h1>
+  <p class="lede">Every cell of <code>nppe2-train-six-r1</code> (= the ZIP's <code>train.ipynb</code>), with the variable names it uses,
+  followed through three real held-out rows. Each helper is shown with its input, its internal steps and its output.</p>
+  <p class="small muted">Labels: <span class="chip real">real</span> = computed by running the notebook's own helper code on your data (CPU, no model), or read from
+  the run's printed output; <span class="chip ill">CV run</span> = model scores from the 5-fold CV run of the same recipe
+  (<code>nppe2-cv-lv3-a</code>, <code>cv-vasm-a</code>, <code>cv-vas2-a</code>, fold 0), because the notebook's own per-row scores stayed in
+  <code>validation.json</code> on Kaggle. For these three rows the CV run used the same simulated deletion as the notebook.</p>
+
+  <h3>The three rows we follow (fold 0, held out)</h3>
+  <div class="ex3" id="exCards"></div>
+
+  <h3>The whole notebook as one map (click a box)</h3>
+  <div class="flow" style="flex-direction:column">
+    <div class="flow" style="margin:0">
+      <div class="step" data-go="load"><b>read_csv ×3</b><span class="vt">train_rows</span> (900, <span class="vt">ref</span>) · <span class="vt">test_rows</span> (100, <span class="vt">clean</span>) · <span class="vt">ITEMS</span> (29)</div><span class="arr">→</span>
+      <div class="step" data-go="folds"><b>folds</b><span class="vt">groups</span> → <span class="vt">r["fold"]</span> → <span class="vt">tr_rows</span> 719 / <span class="vt">va_rows</span> 181</div><span class="arr">→</span>
+      <div class="step" data-go="rule"><b>simulate(ref, rng)</b>held-out rows get <span class="vt">r["item"]</span>, <span class="vt">r["clean"]</span></div><span class="arr">→</span>
+      <div class="step" data-go="restorer"><b>TextRestorer</b><span class="vt">restorer_val</span>; baseline <span class="vt">report()</span> 0.2040</div>
+    </div>
+    <div class="flow" style="margin:0">
+      <div class="step lora" data-go="member"><b>for m in MEMBERS</b><span class="vt">sc = load_member(m)</span> (fp16 + LoRA r 32)</div><span class="arr">→</span>
+      <div class="step" data-go="encoder"><b>sc.cache_encoder</b>1,000 clips → <span class="vt">sc.enc[id]</span> 1500 × d</div><span class="arr">→</span>
+      <div class="step lora" data-go="fit"><b>fit(sc, tr_rows)</b>5 epochs on 719 rows</div><span class="arr">→</span>
+      <div class="step" data-go="probe"><b>sc.greedy / probe / panel</b><span class="vt">recs</span>, <span class="vt">pan</span> → <span class="vt">VAL[name]</span></div>
+    </div>
+    <div class="flow" style="margin:0">
+      <div class="step lora" data-go="final"><b>fit(sc, train_rows, seed)</b>seeds 0, 1 on all 900</div><span class="arr">→</span>
+      <div class="step" data-go="final"><b>merge_and_unload</b>save to <span class="vt">HUB_DIR/name</span>; <span class="vt">SAVED</span></div><span class="arr">→</span>
+      <div class="step" data-go="results"><b>section 8 report</b>ensemble 0.0977 on 84 rows</div><span class="arr">→</span>
+      <div class="step" data-go="final"><b>members.json</b>(upload skipped: no HF_TOKEN in that run)</div>
+    </div>
+  </div>
+  <div class="one"><b>The idea in one line.</b> The clean text is the original with one listed item deleted, so the model does not transcribe: it
+  <b>scores</b> the few texts the rule allows (clean + one item at one gap) and the best-scoring one wins.</div>
+</section>
+
+<!-- ============================================================ 1 -->
+<section id="load">
+  <div class="kicker">1 · Data and cleaning</div>
+  <h2>Loading: three CSV files become three Python variables</h2>
+  <div class="code"><span class="v">train_rows</span> = read_csv("train.csv")      <span class="c"># 900 dicts: id, transcript</span>
+<span class="v">test_rows</span>  = read_csv("test.csv")       <span class="c"># 100 dicts: id, transcript</span>
+<span class="v">ITEMS</span> = [norm(r["disfluency"]) for r in read_csv("unique_disfluencies.csv")]   <span class="c"># 29 strings</span>
+for r in train_rows: r["<span class="v">ref</span>"] = norm(r["transcript"])     <span class="c"># the verbatim answer</span>
+for r in test_rows:  r["<span class="v">clean</span>"] = norm(r["transcript"])   <span class="c"># the input with an item deleted</span></div>
+  <div class="grid2">
+    <div class="card"><b><code>read_csv(path)</code></b><br><span class="small">Opens with <code>encoding="utf-8-sig"</code>, which drops a byte-order mark if the file has one, so the first column is called <code>id</code> and not <code>\ufeffid</code>. Returns a list of dicts.</span></div>
+    <div class="card"><b><code>norm(s)</code></b> = <code>" ".join(s.split())</code><br><span class="small">Collapses all runs of spaces, tabs and newlines to one space and trims the ends. Try it:</span><br>
+      <input id="normIn" class="hi" style="width:100%;font-size:15px;margin-top:4px" value="  हूं   हूं  प्लानिंग में ">
+      <div class="state" id="normOut"></div></div>
+  </div>
+  <h3><code>ITEMS</code>: the 29 listed items, by number of training rows that contain them as whole tokens <span class="chip real">real</span></h3>
+  <div id="itemBars"></div>
+  <p class="small muted">Counted with <code>token_candidates</code> (chapter 2), as the notebook's exploration cell does. Some items are several words (<span class="hi">हूं हूं</span>, <span class="hi">ह ह ह</span>); some are a single letter (<span class="hi">ह, ओ, उ</span>).</p>
+  <details class="check"><summary>Why does the notebook call <code>norm</code> on every transcript before anything else?</summary>
+  <div>Every later step splits on spaces and compares strings exactly (<code>host_clean(t, d) == clean</code>, WER on words). A double space or a trailing newline would make two identical texts look different.</div></details>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="rule">
+  <div class="kicker">2 · Data and cleaning</div>
+  <h2>The cleaning rule: one item deleted everywhere, as a substring</h2>
+  <p class="lede"><code>train.csv</code> only has the verbatim side. The notebook builds the clean side with the rule it found in the test file, using three helpers.</p>
+  <div class="code">def <span class="v">simulate</span>(ref, rng):
+    cands = <span class="v">token_candidates</span>(ref, ITEMS)    <span class="c"># items that occur in ref as whole tokens</span>
+    if not cands: return None, ref
+    d = rng.choice(cands)                       <span class="c"># pick ONE of them</span>
+    return d, <span class="v">host_clean</span>(ref, d)             <span class="c"># delete every occurrence, as a substring</span></div>
+  <h3>Step 1: <code>token_candidates(text, items)</code> <span class="chip real">real</span></h3>
+  <div class="card">
+    <div class="steps" id="tcBtns"></div>
+    <div id="tcOut"></div>
+  </div>
+  <h3>Step 2: <code>rng.choice(cands)</code></h3>
+  <p class="small">The held-out rows are simulated with <code>rng = random.Random(1000 + VAL_FOLD)</code>, called once per held-out row in order, so every run gets the same deletions. In all three of our rows only one item is present, so the choice is forced: <span id="simNote"></span></p>
+  <h3>Step 3: <code>host_clean(text, item)</code> = <code>norm(text.replace(item, ""))</code>: try it</h3>
+  <div class="card">
+    <label class="ctl">row <select id="hcRow"></select></label>
+    <label class="ctl">item to delete <select id="hcItem" class="hi"></select></label>
+    <div id="hcOut"></div>
+  </div>
+  <div class="one"><b>Why "substring" matters.</b> <code>replace</code> does not care about word boundaries. Deleting the letter <span class="hi">ह</span> also cuts it out of
+  <span class="hi">हा</span> and <span class="hi">हम</span>, which leaves <span class="hi">ा</span> (a vowel sign with no consonant) and <span class="hi">म</span>. That damage is the
+  fingerprint the notebook found in 7 of the 100 test rows. <code>broken_tokens</code> flags it: a token whose first character is a combining mark
+  (Unicode category Mn or Mc).</div>
+  <div class="grid3">
+    <div class="card"><b>simulated on train</b><br>empty clean text 0.092<br>damaged words 0.071</div>
+    <div class="card"><b>real test file</b><br>empty 0.100 (10 rows)<br>damaged 0.070 (7 rows)</div>
+    <div class="card"><b>exact matches</b><br>30 of 100 test rows = a train transcript with one item deleted</div>
+  </div>
+  <p class="small muted">From the notebook's cell 11 output <span class="chip real">real</span>. The matching shares are the evidence that the rule is right.</p>
+  <details class="check"><summary>Row A's original has <span class="hi">हूं हूं</span> at the start. Why can't the clean text ever still contain <span class="hi">हूं हूं</span>?</summary>
+  <div>Because <code>replace</code> deletes every occurrence of the chosen item. So a listed item that is still present in the clean text cannot be the deleted one. <code>probe</code> uses exactly this to shrink the list of items to try (<code>feas</code>).</div></details>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="folds">
+  <div class="kicker">3 · Data and cleaning</div>
+  <h2>Folds and the held-out task</h2>
+  <div class="code">groups = defaultdict(list)
+for r in train_rows:
+    groups[r["ref"] if len(r["ref"].split()) > 6 else "short:" + r["id"]].append(r)   <span class="c"># same long text = same group</span>
+keys = sorted(groups); random.Random(1234).shuffle(keys)
+for i, k in enumerate(keys):
+    for r in groups[k]: r["<span class="v">fold</span>"] = i % N_FOLDS                   <span class="c"># 5 folds, groups never split</span>
+<span class="v">tr_rows</span> = [r for r in train_rows if r["fold"] != VAL_FOLD]     <span class="c"># 719</span>
+<span class="v">va_rows</span> = [r for r in train_rows if r["fold"] == VAL_FOLD]     <span class="c"># 181</span></div>
+  <div id="foldBar"></div>
+  <ul class="small">
+    <li><b>Why group?</b> Only 801 of the 900 transcripts are distinct: some utterances appear twice (two clips of the same text). <span id="grpNote"></span> If one copy trained and the other was held out, the model would have learnt the answer.</li>
+    <li><b>Why only long texts?</b> Short texts like <span class="hi">हम्म</span> repeat by nature; grouping them would make huge groups. They get their own key, <code>"short:" + id</code>.</li>
+    <li><b>Then</b>: <code>restorer_val = TextRestorer(tr_rows refs)</code> (only training folds), and each held-out row gets <code>r["item"], r["clean"] = simulate(r["ref"], rng)</code>.</li>
+  </ul>
+  <h3><code>group_of(r)</code>: the four kinds of held-out row <span class="chip real">real</span></h3>
+  <div id="groupBars"></div>
+  <p class="small muted">Checked in this order: empty clean text → a single-letter item or broken tokens ("damaged words") → at most 4 words ("short row") → "longer row". Row A and C are "longer row" (5 and 11 words in the original); row B is "damaged words".</p>
+  <details class="check"><summary>Row C's original has only 5 words. Why is it a "longer row" and not a "short row"?</summary>
+  <div>"Short row" means at most 4 words in the <i>original</i> (<code>len(r["ref"].split()) &lt;= 4</code>). Row C's original <span class="hi">अह इ इट्स कंप्युटर साइंस</span> has 5. (The decision rule later uses a different cut, 8 words of the <i>clean</i> text.)</div></details>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="wer">
+  <div class="kicker">4 · Data and cleaning</div>
+  <h2>Scoring a row: <code>row_wer</code> and <code>edit_ops</code></h2>
+  <p class="lede">WER = word edits needed to turn the prediction into the reference ÷ words in the reference. <code>edit_ops</code> is the classic
+  dynamic-programming table, kept one row at a time.</p>
+  <div class="card">
+    <button class="werb on" data-w="A">row A: clean text</button> <button class="werb" data-w="Ab">row A: one copy of हूं only</button> <button class="werb" data-w="C">row C: large-v3 alone</button>
+    <div id="dpOut" style="overflow-x:auto;margin-top:8px"></div>
+    <div id="dpText" class="small"></div>
+  </div>
+  <p class="small">Cell (i, j) = edits to turn the first j predicted words into the first i reference words = min(above + 1 <i>(deletion)</i>, left + 1 <i>(insertion)</i>, diagonal + 0 or 1 <i>(match or substitution)</i>). Hover a cell.</p>
+  <div class="one"><b>Per clip, then averaged.</b> <code>report()</code> averages <code>row_wer</code> over rows, as the leaderboard does. A one-word clip counts as much as a sixty-word clip, so short rows decide the score.</div>
+  <details class="check"><summary>A 1-word reference, the prediction is empty. Row WER?</summary>
+  <div>1 deletion ÷ 1 word = 1.0. That is why the empty-clean rows cost 1.000 in the "unchanged" baseline.</div></details>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="restorer">
+  <div class="kicker">5 · Data and cleaning</div>
+  <h2><code>TextRestorer</code>: repairing damaged words without audio</h2>
+  <p class="lede">If a single letter was deleted, every word containing it lost it. A dictionary of training words, with the letter deleted, points each damaged form back to its original.</p>
+  <h3>What <code>__init__</code> builds from the 719 training references <span class="chip real">real</span></h3>
+  <div class="grid3">
+    <div class="card"><code>self.vocab</code><br>Counter of words: <b id="rsV"></b> distinct, <b id="rsN"></b> in all (<code>self.n</code>)</div>
+    <div class="card"><code>self.maps[d]</code> (single-word items only)<br>damaged form → Counter of originals. <span class="hi">ह</span>: <b id="rsMh"></b> forms, <span class="hi">उ</span>: <b id="rsMu"></b>, <span class="hi">ओ</span>: <b id="rsMo"></b></div>
+    <div class="card"><code>self.empty_guess</code><br>the most common filler-only transcript start: <b class="hi" id="rsE"></b></div>
+  </div>
+  <div class="code">lp(w)        = log((vocab[w] + 0.05) / (n + 0.05 × (len(vocab) + 1)))      <span class="c"># smoothed word log-probability</span>
+best_form(t, d): w = most common original of maps[d][t]; gain = lp(w) − lp(t); keep w only if gain > 0</div>
+  <h3>Row B, token by token <span class="chip real">real</span></h3>
+  <div class="card"><div id="rbTable" style="overflow-x:auto"></div><div id="rbText" class="small"></div></div>
+  <h3><code>restore_info(clean)</code>: which letter was deleted?</h3>
+  <div class="card"><button class="rib on" data-r="B">row B</button> <button class="rib" data-r="A">row A</button><div id="riOut"></div></div>
+  <h3><code>violations</code> and <code>structural_fix</code>: when the dictionary doesn't know the word</h3>
+  <div class="card">
+    <label class="ctl">damaged token <input id="sfTok" class="hi" value="ै" style="width:120px;font-size:16px"></label>
+    <label class="ctl">deleted letter <select id="sfD" class="hi"><option>ह</option><option>उ</option><option>ओ</option></select></label>
+    <span class="small muted">try <span class="hi">ै</span>, <span class="hi">ाथ</span>, <span class="hi">मे</span>, <span class="hi">ुआ</span></span>
+    <div id="sfOut"></div>
+  </div>
+  <p class="small">A vowel sign, virama or nukta must sit on a consonant. If one starts the token, or follows a non-consonant, a letter is missing right there.
+  <code>structural_fix</code> puts the deleted consonant back at each such place and credits <code>STRUCT_GAIN = 8</code> per repair.
+  <code>text_only(clean)</code> = <code>restore_info(clean)[0]</code>, or <code>empty_guess</code> when the clean text is empty: the audio-free baseline.</p>
+  <details class="check"><summary>Row B's clean text has one broken token. Why does <code>restore_info</code> skip all multi-letter items for it?</summary>
+  <div><code>n_viol &gt; 0</code>: a token that cannot occur in written Hindi proves a single letter was deleted (only <code>replace</code> of one letter leaves a bare vowel sign), so <code>if n_viol and len(d) &gt; 1: continue</code>.</div></details>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="tokens">
+  <div class="kicker">6 · Model and training</div>
+  <h2>What Whisper actually reads: the prefix and byte-level BPE</h2>
+  <div class="card">
+    <table class="full"><tr><th>special token</th><th class="n">id in large-v3</th><th class="n">id in medium / large-v2 tokenizers</th><th>role</th></tr><tbody id="specTable"></tbody></table>
+    <p class="small"><code>sc.prefix</code> = the first four; <code>sc.eot</code> = <code>&lt;|endoftext|&gt;</code>, which also pads. large-v3 added one language token (Cantonese), so the task tokens after it moved up by one. That is why each model loads its own processor (<code>m["processor"]</code>) and builds <code>sc.prefix</code> with <code>convert_tokens_to_ids</code>, never with hard-coded numbers. <span class="chip real">real</span></p>
+  </div>
+  <h3><code>text_ids</code> on row A's clean words <span class="chip real">real</span></h3>
+  <div class="card"><div id="pieceOut"></div></div>
+  <div class="one"><b>Why so many tokens?</b> Whisper's tokenizer works on UTF-8 bytes. Every Devanagari character is 3 bytes, so a word like <span class="hi">एक्टिविटी</span> becomes 13 tokens. Row A's 11-word original is 57 tokens; the decoder's limit is 448.</div>
+  <div class="doubt"><b>An edge case worth knowing: the first token is often the same.</b> The first token of most words is <code>8485</code> = <code>Ġà¤</code>: a space plus the first two bytes that almost every Devanagari character shares. Items such as <span class="hi">अम्, आँ, उह, ओ</span> start with that same token. <code>probe</code> shortlists gaps by comparing an item's first token with the next word's first token, so when both are <code>8485</code> the comparison gives exactly 0. That is why many <code>prop</code> values in chapter 11 are 0.0. Short rows (≤ 8 words) are unaffected, because every gap is tried there.</div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="member">
+  <div class="kicker">7 · Model and training</div>
+  <h2><code>load_member(m)</code>: frozen Whisper + LoRA on the decoder</h2>
+  <div class="code">proc  = WhisperProcessor.from_pretrained(m["processor"])
+model = WhisperForConditionalGeneration.from_pretrained(m["base"], torch_dtype=torch.float16)
+for p in model.parameters(): p.requires_grad = False                    <span class="c"># freeze everything</span>
+cfg = LoraConfig(r=32, lora_alpha=64, lora_dropout=0.05, bias="none",
+                 target_modules=r".*decoder.*\.(q_proj|v_proj|k_proj|out_proj|fc1|fc2)")
+model = get_peft_model(model, cfg)
+for n, p in model.named_parameters():
+    if p.requires_grad: p.data = p.data.float()                         <span class="c"># adapters fp32, base fp16</span>
+sc = Scorer(model, proc); <span class="v">sc.init</span> = {copies of the initial adapter}            <span class="c"># fit() restarts from these</span></div>
+  <table class="full">
+    <tr><th>member</th><th>base checkpoint</th><th class="n">decoder layers × d</th><th class="n">parameters</th><th class="n">LoRA (trainable)</th><th class="n">bs × accum</th></tr>
+    <tr><td>whisper-large-v3</td><td><code>openai/whisper-large-v3</code></td><td class="n">32 × 1,280</td><td class="n">1,578M</td><td class="n">34.1M</td><td class="n">4 × 2</td></tr>
+    <tr><td>whisper-hindi-medium</td><td><code>vasista22/whisper-hindi-medium</code></td><td class="n">24 × 1,024</td><td class="n">784M</td><td class="n">20.4M</td><td class="n">8 × 1</td></tr>
+    <tr><td>whisper-hindi-large-v2</td><td><code>vasista22/whisper-hindi-large-v2</code></td><td class="n">32 × 1,280</td><td class="n">1,577M</td><td class="n">34.1M</td><td class="n">4 × 2</td></tr>
+  </table>
+  <p class="small">The regex matches 10 matrices in each decoder layer: self-attention q, k, v, out; cross-attention q, k, v, out; fc1, fc2. Each gets B·A with rank 32 and scale α/r = 2; B starts at zero, so before training the model behaves exactly like the base. Counts: 32 × 1,064,960 = 34,078,720 and 24 × 851,968 = 20,447,232. The step-by-step version is in <a href="attention.html#lora">Inside a decoder layer, §9</a>.</p>
+  <details class="check"><summary>Why keep <code>sc.init</code>, a copy of the untrained adapter?</summary>
+  <div><code>fit()</code> is called twice on the same loaded model (held-out run, then the final seed-0 run). It first copies <code>sc.init</code> back into the adapter, so the final model starts fresh and is not trained on top of the held-out model.</div></details>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="encoder">
+  <div class="kicker">8 · Model and training</div>
+  <h2><code>sc.cache_encoder</code>: run the frozen encoder once per clip</h2>
+  <div class="flow">
+    <div class="step"><b>load16k(path)</b>44.1 kHz mono WAV → <code>mean(1)</code> → resample to 16 kHz</div><span class="arr">→</span>
+    <div class="step"><b>feature_extractor</b>pad to 30 s → log-mel <span id="melNote">128 × 3,000 (large-v3) / 80 × 3,000</span></div><span class="arr">→</span>
+    <div class="step"><b>encoder (fp16)</b>→ 1,500 vectors × d</div><span class="arr">→</span>
+    <div class="step new"><b>sc.enc[id]</b>kept in fp16 on the CPU</div>
+  </div>
+  <div class="card">
+    <label class="ctl">model <select id="encM"><option value="1280">large-v3 / large-v2 (d 1,280)</option><option value="1024">medium (d 1,024)</option></select></label>
+    <div id="encOut"></div>
+  </div>
+  <p class="small">The encoder is frozen, so its output for a clip never changes. Computing it once (4.1 / 2.8 / 4.7 minutes for the three models) and reusing it
+  for all 5 epochs and for every candidate text is what makes training and scoring fit in the session. Clips are at most 15 s, so about 750 of the 1,500 vectors
+  are speech and the rest is padding; cutting to 15 s was tested and was worse (0.146 vs 0.133).</p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="fit">
+  <div class="kicker">9 · Model and training</div>
+  <h2><code>fit()</code>: one batch, from text to loss</h2>
+  <p class="lede">Rows A and B in one batch, with the real large-v3 token ids. <span class="chip real">real</span></p>
+  <div class="code">seqs = [sc.prefix + sc.text_ids(r["ref"])[:448 − 4 − 1] + [sc.eot] for r in chunk]
+L    = max(len(q) for q in seqs)
+inp  = full((B, L), eot);   lab = full((B, L), −100)
+for i, q in enumerate(seqs):
+    inp[i, :len(q)] = q
+    lab[i, len(prefix) − 1 : len(q) − 1] = q[len(prefix):]          <span class="c"># shifted left by one</span>
+logits = sc.logits(sc.enc_batch(ids), inp[:, :-1])                  <span class="c"># encoder outputs from the cache</span>
+loss   = cross_entropy(logits, lab[:, :-1], ignore_index=−100)</div>
+  <div class="card">
+    <label class="ctl">position t = <b id="ftV">3</b> <input type="range" id="ft" min="0" max="61" value="3" style="width:300px"></label>
+    <div id="ftTable" style="overflow-x:auto"></div>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--warn) 24%,transparent);outline:1px solid var(--warn)"></i>prefix</span><span><i style="background:color-mix(in srgb,var(--accent) 24%,transparent);outline:1px solid var(--accent)"></i>text tokens (a bar marks a word start)</span><span><i style="background:color-mix(in srgb,var(--good) 24%,transparent);outline:1px solid var(--good)"></i>eot</span><span><i style="outline:1px dashed var(--ink-3)"></i>padding (eot id in inp, −100 in lab)</span><span><i style="outline:2px solid var(--s2)"></i>position t</span></div>
+    <div id="ftText" class="small"></div>
+  </div>
+  <ul class="small">
+    <li><b>The prefix is never predicted.</b> Labels at positions 0, 1, 2 are −100; the first label (position 3, input <code>&lt;|notimestamps|&gt;</code>) is the first text token. The model learns to write the transcript, not the fixed prefix.</li>
+    <li><b>The eot is predicted.</b> The last label of each row is <code>&lt;|endoftext|&gt;</code>, so the model learns where the transcript ends. That matters for scoring: an extra filler must "cost" something before the end.</li>
+    <li><b>Padding</b> uses the eot id in <code>inp</code> but −100 in <code>lab</code>, so it is never in the loss. No attention mask is passed: the decoder is causal, so real tokens never look at the padding that comes after them.</li>
+    <li>The same alignment is used by <code>score_texts</code>: it sums the log-probabilities at exactly the positions that carry labels here.</li>
+  </ul>
+  <details class="check"><summary>Row B has 39 tokens and row A 62. What are <code>inp</code>'s shape and the shape that goes into the model?</summary>
+  <div><code>inp</code> is 2 × 62 (padded to the longest); the model gets <code>inp[:, :-1]</code>, 2 × 61, and the loss uses <code>lab[:, :-1]</code>, also 2 × 61. Row B's positions 38 to 60 are padding with label −100.</div></details>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="sched">
+  <div class="kicker">10 · Model and training</div>
+  <h2><code>fit()</code>: steps, accumulation and the learning rate</h2>
+  <div class="code">steps = ceil(len(rows) / bs) * epochs // accum;   warm = int(0.1 * steps)
+opt   = AdamW(params, lr=3e-4, betas=(0.9, 0.98), weight_decay=0.0)
+sched = LambdaLR(opt, s → (s + 1) / warm  if s &lt; warm  else max(0, 1 − (s − warm) / (steps − warm)))
+for ep in range(5):
+    order = rows[:]; random.Random(seed * 100 + ep).shuffle(order)
+    for bi, batch in enumerate(...):
+        scaler.scale(loss / accum).backward()
+        if (bi + 1) % accum == 0:
+            scaler.unscale_(opt); clip_grad_norm_(params, 1.0); scaler.step(opt); scaler.update()
+            opt.zero_grad(set_to_none=True); sched.step()</div>
+  <div class="card">
+    <button class="scm on" data-m="whisper-large-v3">large-v3</button> <button class="scm" data-m="whisper-hindi-medium">hindi-medium</button> <button class="scm" data-m="whisper-hindi-large-v2">hindi-large-v2</button>
+    &nbsp; <button class="scs on" data-s="val">held-out run (719 rows)</button> <button class="scs" data-s="full">final run (900 rows)</button>
+    <div id="schedCalc" class="small" style="margin-top:6px"></div>
+    <label class="ctl">optimizer step s = <b id="scV">0</b> <input type="range" id="scS" min="0" max="600" value="0" style="width:320px"></label>
+    <div id="schedSvg"></div>
+  </div>
+  <div class="doubt"><b>An edge case: 225 batches with accumulation 2.</b> In the final large-model runs each epoch has 225 batches, an odd number, and <code>bi</code> restarts every epoch. So each epoch makes 112 optimizer steps (560 in all, not the planned 562), and the 225th batch's gradient is never stepped in that epoch. It stays in <code>.grad</code> (no <code>zero_grad</code> ran) and is added to the next epoch's first step; after the last epoch it is simply dropped. The effect is tiny (the last step uses 0.6% of the peak lr instead of the planned 0.2%), but it is the kind of line-by-line detail an examiner may test.</div>
+  <h3>Loss per epoch, as printed <span class="chip real">real</span></h3>
+  <div id="lossTable" style="overflow-x:auto"></div>
+  <p class="small">The training loss falls to 0.02–0.05: the model nearly memorises the 900 transcripts. That would worry us if it transcribed freely, but here it only ranks a few candidates that differ by one item, and held-out scoring (chapter 15) is what judges it.</p>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="probe">
+  <div class="kicker">11 · Scoring</div>
+  <h2><code>sc.probe()</code>, step by step</h2>
+  <div class="card">
+    <div class="steps"><button class="prx on" data-x="A">row A</button><button class="prx" data-x="B">row B</button><button class="prx" data-x="C">row C</button>
+    &nbsp;<button class="prm on" data-m="0">large-v3</button><button class="prm" data-m="1">hindi-medium</button><button class="prm" data-m="2">hindi-large-v2</button></div>
+    <div class="steps" id="prSteps"></div>
+    <div id="prOut"></div>
+  </div>
+  <p class="small muted">Scores: CV run of the same recipe, fold 0 <span class="chip ill">CV run</span>. Everything else on this card is recomputed from the record and the notebook's rules.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="decide">
+  <div class="kicker">12 · Deciding</div>
+  <h2>From scores to text: <code>probe_decide</code> (one model) and <code>ensemble_decide</code> (three)</h2>
+  <div class="card">
+    <div class="steps"><button class="dex on" data-x="A">row A</button><button class="dex" data-x="B">row B</button><button class="dex" data-x="C">row C</button></div>
+    <div id="decOut"></div>
+  </div>
+  <div class="one"><b>Why add the gains?</b> Each model gives every candidate a gain over the unchanged text, s − S0, in log-probability (log P(text | audio)). Adding them
+  = multiplying the three models' probability ratios: a candidate wins when the models jointly prefer it, even if none of them ranked it first alone (row C).</div>
+  <div class="doubt"><b>A subtlety in "a wrong item at the right place costs nothing".</b> That holds when the wrong item has as many words as the right one: one substitution instead of one deletion.
+  Row C shows the exception: large-v3 alone inserts the two-word <span class="hi">ह ह</span> for the one-word <span class="hi">अह</span>, which costs a substitution <i>and</i> an insertion (0.4, worse than leaving it out at 0.2).</div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="empty">
+  <div class="kicker">13 · Deciding</div>
+  <h2>Empty rows: <code>panel_texts</code> and <code>panel_pick</code></h2>
+  <p class="lede">When the clip was only a backchannel, the clean text is empty and there is no gap to fill. The notebook scores a fixed panel of filler-only texts instead.</p>
+  <div class="grid2">
+    <div class="card"><b><code>PANEL = panel_texts(train_refs, ITEMS)</code></b><br><span class="small">every filler-only transcript seen in training (≤ 8 tokens, every token part of a listed item), plus each item repeated 1 to 6 times: <b id="panN"></b> texts. <code>sc.panel(id, PANEL)</code> scores all of them.</span></div>
+    <div class="card"><b>The prior</b><br><span class="small">how often each filler-only text occurs in the training folds (<b id="prT"></b> such rows): <span id="prList" class="hi"></span></span></div>
+  </div>
+  <div class="code">score(t) = mean over models of log P(t | audio)  +  log((count(t) + 0.5) / (total + 0.5 × len(PANEL)))
+panel_pick → the filler-only text with the highest score</div>
+  <div class="card"><div id="panOut" style="overflow-x:auto"></div></div>
+  <p class="small">On the 16 empty held-out rows the panel gives 0.762, against 0.792 for always writing the most common filler <span class="chip real">real</span>. The spelling of a backchannel depends on the transcriber, which is why this group stays hard.</p>
+</section>
+
+<!-- ============================================================ 14 -->
+<section id="final">
+  <div class="kicker">14 · Ending</div>
+  <h2>Final models: two seeds per member, merged, saved</h2>
+  <div class="code">for k, seed in enumerate(m["seeds"]):            <span class="c"># [0, 1]</span>
+    if k > 0: sc = load_member(m); sc.enc = enc_cache          <span class="c"># a merged model has no adapter left</span>
+    fit(sc, train_rows, m, seed)                               <span class="c"># all 900 clips, no held-out score</span>
+    before = sc.score_texts(enc of ref_id, [ref_text])
+    merged = sc.model.float().merge_and_unload().half()      <span class="c"># W' = W + (α/r)·B·A, then fp16</span>
+    after  = sc.score_texts(..., [ref_text])
+    merged.save_pretrained(HUB_DIR/name); proc.save_pretrained(HUB_DIR/name); SAVED.append(name)</div>
+  <table class="full"><tr><th>saved model</th><th class="n">score before merging</th><th class="n">after</th><th class="n">difference</th><th class="n">size</th></tr><tbody id="mergeTable"></tbody></table>
+  <p class="small">The check scores one test row's clean text before and after folding the adapter in. Differences of 0.01–0.03 nats come only from rounding the merged weights to fp16 (see <a href="attention.html#merge">adapter vs merged</a>). Why two seeds: two runs of the same recipe disagree on about one row in five (mostly which filler), (the notebook's own comment), so inference adds the scores of both.
+  <code>members.json</code> lists the six names in load order. The upload cell found no <code>HF_TOKEN</code> in that run, so the models stayed in the notebook output.</p>
+</section>
+
+<!-- ============================================================ 15 -->
+<section id="results">
+  <div class="kicker">15 · Ending</div>
+  <h2>The numbers it printed</h2>
+  <h3>Section 5: the audio-free baselines on all 181 held-out rows</h3>
+  <div id="res5"></div>
+  <h3>Section 8: the 84 held-out rows that all three models scored <span class="chip real">real</span></h3>
+  <div id="res8"></div>
+  <h3>Decision-rule ablation (large-v3)</h3>
+  <div id="resAbl"></div>
+  <p class="small">Printed by the loop for comparison: the same models <b>transcribing freely</b> (<code>sc.greedy</code>, pooled WER over the 181 held-out transcripts) get 0.283 / 0.302 / 0.296. Free decoding must get every word right; scoring only chooses between texts that differ by one item.</p>
+  <div class="doubt"><b>"Your own ablation shows a better rule (0.1096). Why keep yours?"</b> 0.006 on 84 rows is about half a row. The rule was chosen earlier on 418
+  held-out rows over five folds, where "short rows always insert" was best, and it has a reason: on a short row the gap is easy to find, and a missing item always costs a word. One fold of 84 rows is too small to overturn that.</div>
+  <h3>Section 9: how often large-v3 prefers the true original to the unchanged text</h3>
+  <div id="res9"></div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section id="infer">
+  <div class="kicker">16 · Ending</div>
+  <h2>Helpers defined here but used by <code>inference.ipynb</code></h2>
+  <p class="lede">Some test rows can be answered from the cleaning rule alone. <code>known_originals(test_rows, train_refs, ITEMS)</code> finds <b id="koN"></b> of them in the real test file <span class="chip real">real</span>.</p>
+  <div class="grid2">
+    <div class="card"><b>(1) <code>train_matches</code></b>: a training transcript that becomes the clean text when one item is deleted. Only for clean texts of ≥ 5 words (<code>KNOWN_MIN_WORDS</code>), where a match cannot be chance.<div id="koTrain"></div></div>
+    <div class="card"><b>(2) <code>pair_original</code></b>: two test rows of the same utterance with <i>different</i> items deleted. Each still shows what the other lost, so the original is rebuilt (via <code>drop_runs</code> and <code>_pair</code>) and checked both ways.<div id="koPair"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><b><code>insert_at(words, x, gaps)</code></b><br><span class="small">puts item <code>x</code> before word index <code>g</code> for each gap (right to left, so indices stay valid). Gap 0 = before the first word, gap len(words) = after the last.</span><div class="state" id="iaOut"></div></div>
+    <div class="card"><b><code>is_item_run(words, items)</code></b><br><span class="small">returns the item if the words are that item repeated (longest items first), else None. Used by <code>panel_pick</code> and to build the prior.</span><div class="state" id="irOut"></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 17 -->
+<section id="check">
+  <div class="kicker">17 · Say it yourself</div>
+  <h2>Say it yourself</h2>
+  <h3>The pipeline in 60 seconds (click to reveal after trying aloud)</h3>
+  <div class="card blur" id="say60">The training file only has the verbatim transcript, so I first rebuild the clean side with the rule I found in the test file: pick one listed item
+  that occurs in the transcript and delete every occurrence as a substring. I hold out one of five folds, grouping identical long transcripts so they never
+  straddle train and held-out. For each of three Whisper models, I freeze the encoder, run it once per clip and cache the 1,500 output vectors, and train
+  LoRA rank 32 on the decoder for 5 epochs to write the verbatim transcript, with the prefix masked out of the loss. To restore a row, a text-only step first
+  repairs damaged words when a single letter was deleted; then the model scores the clean text and every insertion of a still-possible item at a shortlisted
+  gap. Short rows always take the best insertion, longer rows only if it beats the unchanged text, and at inference the three models' gains are added. Empty rows
+  pick from a panel of filler-only texts with a frequency prior. On the 84 held-out rows: 0.156 text-only, 0.113 to 0.123 per model, 0.098 with the three added.</div>
+  <h3>Examiner questions</h3>
+  <div id="qaList"></div>
+</section>
+</main>
+</div>
+<script>
+const DATA = {"items":["अम्","हां","आँ","हह","उह","हुह्ह","ओ","अम्म","हाहा","हुंह","ह ह ह ह","ओह","ह","अ अ","हूं हूं","अहं","ह ह","आंह","हहह","उ","ह ह ह","अन्न","हुह","उम्म","अह","हम्म","आं","हुं हुं","अं"],"spec":{"v3":{"<|startoftranscript|>":50258,"<|hi|>":50276,"<|transcribe|>":50360,"<|notimestamps|>":50364,"<|endoftext|>":50257},"medium":{"<|startoftranscript|>":50258,"<|hi|>":50276,"<|transcribe|>":50359,"<|notimestamps|>":50363,"<|endoftext|>":50257}},"names":["whisper-large-v3","whisper-hindi-medium","whisper-hindi-large-v2"],"occ":[["हम्म",180],["उम्म",113],["हां",111],["अह",108],["ह",98],["हूं हूं",70],["ओ",67],["उह",64],["हुह",52],["अम्म",41],["ह ह",40],["अं",29],["अ अ",25],["उ",20],["ह ह ह",15],["आँ",14],["ओह",13],["हुंह",12],["आं",11],["अहं",4],["हाहा",4],["हुं हुं",4],["हुह्ह",3],["ह ह ह ह",3],["हह",3],["हहह",2],["अम्",1],["आंह",1],["अन्न",1]],"folds":{"sizes":[181,181,177,183,178],"groups":877,"multi":23,"multi_rows":46},"groups_va":{"longer row":110,"damaged words":31,"short row (<= 4 words)":24,"empty clean text":16},"va_noitem":0,"restorer":{"vocab":2412,"n":16095,"maps":{"अम्":3,"हां":7,"आँ":2,"हह":5,"उह":1,"हुह्ह":1,"ओ":21,"अम्म":2,"हाहा":1,"हुंह":1,"ओह":1,"ह":298,"अहं":1,"आंह":0,"हहह":2,"उ":66,"अन्न":1,"हुह":4,"उम्म":4,"अह":6,"हम्म":8,"आं":4,"अं":8},"empty_guess":"हम्म"},"exA":{"id":"2668077081","ref":"हूं हूं प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","item":"हूं हूं","clean":"प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","group":"longer row","tc":{"toks":["हूं","हूं","प्लानिंग","में","हमें","एक्टिविटी","भी","प्लान","करनी","होती","है"],"hits":[["हूं हूं",[0]]],"out":["हूं हूं"]},"sim":{"cands":["हूं हूं"],"chosen":"हूं हूं","index":0},"broken":[],"restore":{"n_viol":0,"per_d":[["अम्","tried",0.0,0],["हां","tried",0.0,0],["आँ","tried",0.0,0],["हह","tried",0.0,0],["उह","tried",0.0,0],["हुह्ह","tried",0.0,0],["ओ","tried",0.0,0],["अम्म","tried",0.0,0],["हाहा","tried",0.0,0],["हुंह","tried",0.0,0],["ओह","tried",0.0,0],["ह","skip: still in the clean text",null,0],["अहं","tried",0.0,0],["आंह","tried",0.0,0],["हहह","tried",0.0,0],["उ","tried",0.0,0],["अन्न","tried",0.0,0],["हुह","tried",0.0,0],["उम्म","tried",0.0,0],["अह","tried",0.0,0],["हम्म","tried",0.0,0],["आं","tried",0.0,0],["अं","tried",0.0,0]],"text":"प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","d":null,"tok":[]},"text_only":"प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","wer_clean":0.1818,"wer_text":0.1818,"base":"प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","words":["प्लानिंग","में","हमें","एक्टिविटी","भी","प्लान","करनी","होती","है"],"pieces_v3":[[3941,103,27099,46758,17937,35082,33279,31945,3941,245],[48449,21981,31945],[37139,48521,21981,31945],[8485,237,41858,27099,3941,253,33279,3941,113,33279,3941,253,31881],[8485,255,31881],[8485,103,27099,46758,17937,35082],[31970,25411,35082,31881],[37139,33926,36158,31881],[37139,43372]],"recs":{"whisper-large-v3":{"S0":-15.353,"S_true":-5.761,"nxt":[-0.64,-0.0,-0.09,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.83],"prop":[0.0,-7.65,0.0,0.0,0.0,0.0,-9.86,0.0,0.0,-5.88],"sel":[0,2,3,4,9],"cand":[["अम्",0,-25.596],["हां",0,-25.263],["आँ",0,-31.958],["हह",0,-22.613],["उह",0,-22.967],["हुह्ह",0,-22.647],["ओ",0,-19.739],["अम्म",0,-21.27],["हाहा",0,-20.628],["हुंह",0,-14.971],["ह ह ह ह",0,-22.203],["ओह",0,-30.129],["अ अ",0,-22.63],["हूं हूं",0,-5.771],["अहं",0,-27.735],["ह ह",0,-16.022],["आंह",0,-34.73],["हहह",0,-21.226],["उ",0,-18.322],["ह ह ह",0,-18.894],["अन्न",0,-25.909],["हुह",0,-13.604],["उम्म",0,-17.754],["अह",0,-25.677],["हम्म",0,-17.965],["आं",0,-27.581],["हुं हुं",0,-25.991],["अं",0,-18.875],["अम्",2,-32.818],["हां",2,-34.416],["आँ",2,-35.022],["हह",2,-35.779],["उह",2,-30.996],["हुह्ह",2,-44.368],["ओ",2,-31.308],["अम्म",2,-24.42],["हाहा",2,-39.172],["हुंह",2,-38.146],["ह ह ह ह",2,-53.551],["ओह",2,-33.069],["अ अ",2,-37.118],["हूं हूं",2,-38.38],["अहं",2,-45.613],["ह ह",2,-37.938],["आंह",2,-47.68],["हहह",2,-39.183],["उ",2,-31.431],["ह ह ह",2,-47.895],["अन्न",2,-35.138],["हुह",2,-34.115],["उम्म",2,-27.494],["अह",2,-38.898],["हम्म",2,-32.509],["आं",2,-40.174],["हुं हुं",2,-49.928],["अं",2,-35.553],["अम्",3,-31.882],["आँ",3,-32.442],["उह",3,-25.954],["ओ",3,-25.009],["अम्म",3,-25.21],["ओह",3,-36.116],["अ अ",3,-34.838],["अहं",3,-33.408],["आंह",3,-46.68],["उ",3,-28.498],["अन्न",3,-28.935],["उम्म",3,-22.665],["अह",3,-29.835],["आं",3,-37.838],["अं",3,-29.469],["अम्",4,-43.261],["आँ",4,-41.124],["उह",4,-36.994],["ओ",4,-35.086],["अम्म",4,-33.563],["ओह",4,-36.687],["अ अ",4,-48.306],["अहं",4,-45.512],["आंह",4,-49.989],["उ",4,-37.719],["अन्न",4,-43.449],["उम्म",4,-35.41],["अह",4,-37.858],["आं",4,-43.073],["अं",4,-36.846],["अम्",9,-38.039],["आँ",9,-29.729],["उह",9,-22.783],["ओ",9,-26.003],["अम्म",9,-24.698],["ओह",9,-32.594],["अ अ",9,-28.672],["अहं",9,-31.914],["आंह",9,-34.444],["उ",9,-25.102],["अन्न",9,-39.317],["उम्म",9,-22.767],["अह",9,-24.905],["आं",9,-24.658],["अं",9,-24.946]],"cand2":[["हूं हूं",[0,0],-17.681],["हूं हूं",[0,0,0],-24.264],["हूं हूं",[0,2],-40.296],["हूं हूं",[0,3],-33.444],["हूं हूं",[0,4],-30.906],["हूं हूं",[0,9],-19.391]],"base":null,"letter":null},"whisper-hindi-medium":{"S0":-8.032,"S_true":-9.174,"nxt":[-0.01,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-1.1],"prop":[0.0,-9.58,0.0,0.0,0.0,0.0,-11.31,0.0,0.0,-4.61],"sel":[0,2,3,4,9],"cand":[["अम्",0,-30.37],["हां",0,-21.068],["आँ",0,-30.669],["हह",0,-29.89],["उह",0,-20.939],["हुह्ह",0,-11.318],["ओ",0,-9.76],["अम्म",0,-21.181],["हाहा",0,-24.541],["हुंह",0,-12.933],["ह ह ह ह",0,-37.574],["ओह",0,-13.277],["अ अ",0,-16.11],["हूं हूं",0,-9.167],["अहं",0,-20.507],["ह ह",0,-24.309],["आंह",0,-33.871],["हहह",0,-26.444],["उ",0,-16.82],["ह ह ह",0,-31.063],["अन्न",0,-25.698],["हुह",0,-10.03],["उम्म",0,-12.601],["अह",0,-25.421],["हम्म",0,-15.911],["आं",0,-26.023],["हुं हुं",0,-16.818],["अं",0,-19.26],["अम्",2,-38.683],["हां",2,-25.426],["आँ",2,-39.156],["हह",2,-29.123],["उह",2,-34.609],["हुह्ह",2,-32.991],["ओ",2,-31.147],["अम्म",2,-25.021],["हाहा",2,-30.682],["हुंह",2,-41.198],["ह ह ह ह",2,-67.191],["ओह",2,-38.533],["अ अ",2,-37.39],["हूं हूं",2,-33.994],["अहं",2,-36.785],["ह ह",2,-39.779],["आंह",2,-45.244],["हहह",2,-30.014],["उ",2,-28.052],["ह ह ह",2,-55.397],["अन्न",2,-32.86],["हुह",2,-38.72],["उम्म",2,-21.676],["अह",2,-28.762],["हम्म",2,-31.889],["आं",2,-35.689],["हुं हुं",2,-43.301],["अं",2,-29.15],["अम्",3,-37.381],["आँ",3,-30.872],["उह",3,-21.201],["ओ",3,-25.452],["अम्म",3,-26.821],["ओह",3,-34.238],["अ अ",3,-26.039],["अहं",3,-31.985],["आंह",3,-39.756],["उ",3,-20.657],["अन्न",3,-26.979],["उम्म",3,-18.2],["अह",3,-22.436],["आं",3,-30.132],["अं",3,-25.22],["अम्",4,-52.996],["आँ",4,-43.307],["उह",4,-41.29],["ओ",4,-38.391],["अम्म",4,-37.409],["ओह",4,-52.687],["अ अ",4,-46.939],["अहं",4,-47.195],["आंह",4,-56.167],["उ",4,-39.932],["अन्न",4,-54.152],["उम्म",4,-37.485],["अह",4,-43.201],["आं",4,-40.738],["अं",4,-41.352],["अम्",9,-40.609],["आँ",9,-22.233],["उह",9,-18.026],["ओ",9,-21.595],["अम्म",9,-21.581],["ओह",9,-20.092],["अ अ",9,-22.563],["अहं",9,-26.891],["आंह",9,-39.211],["उ",9,-29.472],["अन्न",9,-29.051],["उम्म",9,-16.887],["अह",9,-17.201],["आं",9,-23.12],["अं",9,-20.749]],"cand2":[["हूं हूं",[0,0],-19.985],["हूं हूं",[0,0,0],-29.999],["हूं हूं",[0,2],-30.468],["हूं हूं",[0,3],-26.538],["हूं हूं",[0,4],-39.578],["हूं हूं",[0,9],-27.571]],"base":null,"letter":null},"whisper-hindi-large-v2":{"S0":-13.317,"S_true":-13.121,"nxt":[-0.01,-0.01,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-3.71],"prop":[0.0,-7.52,0.0,0.0,0.0,0.0,-11.58,0.0,0.0,-1.8],"sel":[0,2,3,4,9],"cand":[["अम्",0,-35.589],["हां",0,-24.119],["आँ",0,-25.388],["हह",0,-25.907],["उह",0,-19.775],["हुह्ह",0,-26.024],["ओ",0,-16.235],["अम्म",0,-32.584],["हाहा",0,-21.298],["हुंह",0,-20.372],["ह ह ह ह",0,-28.83],["ओह",0,-18.302],["अ अ",0,-19.378],["हूं हूं",0,-13.123],["अहं",0,-23.494],["ह ह",0,-17.627],["आंह",0,-43.429],["हहह",0,-26.667],["उ",0,-23.142],["ह ह ह",0,-23.384],["अन्न",0,-37.723],["हुह",0,-14.518],["उम्म",0,-30.657],["अह",0,-22.947],["हम्म",0,-21.996],["आं",0,-31.077],["हुं हुं",0,-25.803],["अं",0,-23.051],["हां",2,-36.676],["हह",2,-38.633],["हुह्ह",2,-45.299],["हाहा",2,-53.696],["हुंह",2,-43.567],["ह ह ह ह",2,-58.547],["हूं हूं",2,-41.844],["ह ह",2,-37.476],["हहह",2,-46.93],["ह ह ह",2,-49.139],["हुह",2,-37.566],["हम्म",2,-41.331],["हुं हुं",2,-51.493],["अम्",3,-35.471],["आँ",3,-33.309],["उह",3,-28.244],["ओ",3,-27.475],["अम्म",3,-28.066],["ओह",3,-36.049],["अ अ",3,-39.249],["अहं",3,-34.583],["आंह",3,-40.82],["उ",3,-29.217],["अन्न",3,-35.646],["उम्म",3,-27.491],["अह",3,-29.7],["आं",3,-33.865],["अं",3,-27.506],["अम्",4,-49.98],["आँ",4,-39.882],["उह",4,-46.734],["ओ",4,-36.831],["अम्म",4,-40.921],["ओह",4,-46.477],["अ अ",4,-43.619],["अहं",4,-43.136],["आंह",4,-53.909],["उ",4,-38.043],["अन्न",4,-46.299],["उम्म",4,-43.012],["अह",4,-39.263],["आं",4,-42.257],["अं",4,-38.303],["अम्",9,-30.653],["आँ",9,-23.108],["उह",9,-21.254],["ओ",9,-19.77],["अम्म",9,-16.857],["ओह",9,-23.162],["अ अ",9,-18.818],["अहं",9,-20.336],["आंह",9,-34.237],["उ",9,-25.321],["अन्न",9,-23.716],["उम्म",9,-22.124],["अह",9,-17.177],["आं",9,-22.124],["अं",9,-17.799]],"cand2":[["हूं हूं",[0,0],-22.024],["हूं हूं",[0,0,0],-26.275],["हूं हूं",[0,2],-38.061],["हूं हूं",[0,3],-54.784],["हूं हूं",[0,4],-58.695],["हूं हूं",[0,9],-29.368]],"base":null,"letter":null}},"single":{"whisper-large-v3":"हूं हूं प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","whisper-hindi-medium":"प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","whisper-hindi-large-v2":"हूं हूं प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है"},"single_wer":{"whisper-large-v3":0.0,"whisper-hindi-medium":0.1818,"whisper-hindi-large-v2":0.0},"ens":"हूं हूं प्लानिंग में हमें एक्टिविटी भी प्लान करनी होती है","ens_wer":0.0,"ens_table":[["हूं हूं",0,8.641,[9.582,-1.135,0.194]],["हुह",0,-1.45,[1.749,-1.998,-1.201]],["ओ",0,-9.032,[-4.386,-1.728,-2.918]],["हुंह",0,-11.574,[0.382,-4.901,-7.055]],["हम्म",0,-19.17,[-2.612,-7.879,-8.679]],["ह ह",0,-21.256,[-0.669,-16.277,-4.31]],["अ अ",0,-21.416,[-7.277,-8.078,-6.061]],["उ",0,-21.582,[-2.969,-8.788,-9.825]]],"ref_pieces_v3":[[44500,8703,224,31945],[37139,8703,224,31945],[8485,103,27099,46758,17937,35082,33279,31945,3941,245],[48449,21981,31945],[37139,48521,21981,31945],[8485,237,41858,27099,3941,253,33279,3941,113,33279,3941,253,31881],[8485,255,31881],[8485,103,27099,46758,17937,35082],[31970,25411,35082,31881],[37139,33926,36158,31881],[37139,43372]],"piece_str":[["à¤","ª","à¥į","à¤²","à¤¾","à¤¨","à¤¿","à¤Ĥ","à¤","Ĺ"],["Ġà¤®","à¥ĩ","à¤Ĥ"],["Ġà¤¹","à¤®","à¥ĩ","à¤Ĥ"],["Ġà¤","ı","à¤ķ","à¥į","à¤","Ł","à¤¿","à¤","µ","à¤¿","à¤","Ł","à¥Ģ"],["Ġà¤","Ń","à¥Ģ"],["Ġà¤","ª","à¥į","à¤²","à¤¾","à¤¨"],["Ġà¤ķ","à¤°","à¤¨","à¥Ģ"],["Ġà¤¹","à¥ĭ","à¤¤","à¥Ģ"],["Ġà¤¹","à¥Ī"]]},"exB":{"id":"9428721403","ref":"अब और खेलेंगे ह हा और खेलेंगे. हम","item":"ह","clean":"अब और खेलेंगे ा और खेलेंगे. म","group":"damaged words","tc":{"toks":["अब","और","खेलेंगे","ह","हा","और","खेलेंगे","हम"],"hits":[["ह",[3]]],"out":["ह"]},"sim":{"cands":["ह"],"chosen":"ह","index":0},"broken":["ा"],"restore":{"n_viol":1,"per_d":[["अम्","skip: damage means a single letter",null,0],["हां","skip: damage means a single letter",null,0],["आँ","skip: damage means a single letter",null,0],["हह","skip: damage means a single letter",null,0],["उह","skip: damage means a single letter",null,0],["हुह्ह","skip: damage means a single letter",null,0],["ओ","tried",0.0,0],["अम्म","skip: damage means a single letter",null,0],["हाहा","skip: damage means a single letter",null,0],["हुंह","skip: damage means a single letter",null,0],["ओह","skip: damage means a single letter",null,0],["ह","tried",9.75,2],["अहं","skip: damage means a single letter",null,0],["आंह","skip: damage means a single letter",null,0],["हहह","skip: damage means a single letter",null,0],["उ","tried",0.0,0],["अन्न","skip: damage means a single letter",null,0],["हुह","skip: damage means a single letter",null,0],["उम्म","skip: damage means a single letter",null,0],["अह","skip: damage means a single letter",null,0],["हम्म","skip: damage means a single letter",null,0],["आं","skip: damage means a single letter",null,0],["अं","skip: damage means a single letter",null,0]],"text":"अब और खेलेंगे हा और खेलेंगे. हम","d":"ह","tok":[{"tok":"अब","viol":0,"cands":[],"lp_tok":-5.89,"lp_best":null,"best":"अब","gain":0.0,"sf":null},{"tok":"और","viol":0,"cands":[],"lp_tok":-4.59,"lp_best":null,"best":"और","gain":0.0,"sf":null},{"tok":"खेलेंगे","viol":0,"cands":[],"lp_tok":-12.69,"lp_best":null,"best":"खेलेंगे","gain":0.0,"sf":null},{"tok":"ा","viol":1,"cands":[["हा",47]],"lp_tok":-12.69,"lp_best":-5.84,"best":"हा","gain":6.85,"sf":null},{"tok":"और","viol":0,"cands":[],"lp_tok":-4.59,"lp_best":null,"best":"और","gain":0.0,"sf":null},{"tok":"खेलेंगे.","viol":0,"cands":[],"lp_tok":-12.69,"lp_best":null,"best":"खेलेंगे.","gain":0.0,"sf":null},{"tok":"म","viol":0,"cands":[["हम",128]],"lp_tok":-7.74,"lp_best":-4.84,"best":"हम","gain":2.9,"sf":null}]},"text_only":"अब और खेलेंगे हा और खेलेंगे. हम","wer_clean":0.375,"wer_text":0.125,"base":"अब और खेलेंगे हा और खेलेंगे. हम","words":["अब","और","खेलेंगे","हा","और","खेलेंगे.","हम"],"pieces_v3":[[3941,227,3941,105],[8485,242,25411],[8485,244,21981,46758,21981,31945,3941,245,21981],[37139,17937],[8485,242,25411],[8485,244,21981,46758,21981,31945,3941,245,21981,13],[37139,48521]],"recs":{"whisper-large-v3":{"S0":-35.117,"S_true":-36.32,"nxt":[-0.0,-0.0,-0.27,-0.05,-4.08,-0.01,-0.03,-11.63],"prop":[-6.59,-8.06,-6.79,0.0,3.92,-6.34,0.0,-0.84],"sel":[0,1,2,3,4,5,6,7],"cand":[["ह",0,-50.953],["ह ह",0,-56.447],["ह ह ह",0,-57.665],["ह",1,-51.832],["ह ह",1,-58.703],["ह ह ह",1,-61.045],["ह",2,-49.532],["ह ह",2,-53.187],["ह ह ह",2,-55.628],["ह",3,-36.32],["ह ह",3,-35.677],["ह ह ह",3,-41.099],["ह",4,-34.63],["ह ह",4,-37.504],["ह ह ह",4,-36.226],["ह",5,-43.718],["ह ह",5,-55.152],["ह ह ह",5,-61.024],["ह",6,-44.801],["ह ह",6,-50.998],["ह ह ह",6,-55.262],["ह",7,-44.058],["ह ह",7,-44.711],["ह ह ह",7,-47.374]],"cand2":[["ह",[4,4],-37.535],["ह",[4,4,4],-36.262],["ह",[4,0],-50.768],["ह",[4,1],-48.297],["ह",[4,2],-45.658],["ह",[4,3],-38.725],["ह",[4,5],-44.288],["ह",[4,6],-44.052],["ह",[4,7],-42.539]],"base":"अब और खेलेंगे हा और खेलेंगे. हम","letter":"ह"},"whisper-hindi-medium":{"S0":-57.486,"S_true":-55.205,"nxt":[-0.01,-0.0,-0.0,-0.33,-7.81,-0.0,-0.01,-18.99],"prop":[-4.72,-9.49,-12.62,0.0,7.74,-9.32,0.0,3.67],"sel":[0,1,2,3,4,5,6,7],"cand":[["ह",0,-71.255],["ह ह",0,-79.557],["ह ह ह",0,-85.645],["ह",1,-73.684],["ह ह",1,-77.98],["ह ह ह",1,-86.468],["ह",2,-79.624],["ह ह",2,-86.815],["ह ह ह",2,-92.643],["ह",3,-55.205],["ह ह",3,-52.713],["ह ह ह",3,-57.864],["ह",4,-58.728],["ह ह",4,-53.396],["ह ह ह",4,-55.799],["ह",5,-76.383],["ह ह",5,-73.881],["ह ह ह",5,-82.508],["ह",6,-70.921],["ह ह",6,-74.154],["ह ह ह",6,-80.303],["ह",7,-54.75],["ह ह",7,-65.05],["ह ह ह",7,-80.386]],"cand2":[["ह ह",[3,3],-64.409],["ह ह",[3,3,3],-81.951],["ह ह",[3,0],-75.144],["ह ह",[3,1],-69.339],["ह ह",[3,2],-80.242],["ह ह",[3,4],-62.139],["ह ह",[3,5],-70.222],["ह ह",[3,6],-56.033],["ह ह",[3,7],-63.266]],"base":"अब और खेलेंगे हा और खेलेंगे. हम","letter":"ह"},"whisper-hindi-large-v2":{"S0":-34.218,"S_true":-31.075,"nxt":[-0.0,-0.0,-0.0,-2.12,-5.54,-0.0,-0.02,-9.6],"prop":[-11.27,-12.81,-8.27,0.0,4.61,-9.53,0.0,-3.45],"sel":[0,1,2,3,4,5,6,7],"cand":[["ह",0,-50.517],["ह ह",0,-52.648],["ह ह ह",0,-56.711],["ह",1,-50.568],["ह ह",1,-56.378],["ह ह ह",1,-61.177],["ह",2,-58.099],["ह ह",2,-66.3],["ह ह ह",2,-72.735],["ह",3,-31.075],["ह ह",3,-29.96],["ह ह ह",3,-38.022],["ह",4,-31.675],["ह ह",4,-32.79],["ह ह ह",4,-39.944],["ह",5,-45.013],["ह ह",5,-50.485],["ह ह ह",5,-60.394],["ह",6,-43.579],["ह ह",6,-47.539],["ह ह ह",6,-55.819],["ह",7,-40.435],["ह ह",7,-46.505],["ह ह ह",7,-55.174]],"cand2":[["ह ह",[3,3],-47.263],["ह ह",[3,3,3],-65.092],["ह ह",[3,0],-49.944],["ह ह",[3,1],-53.797],["ह ह",[3,2],-63.742],["ह ह",[3,4],-46.929],["ह ह",[3,5],-47.801],["ह ह",[3,6],-40.033],["ह ह",[3,7],-45.483]],"base":"अब और खेलेंगे हा और खेलेंगे. हम","letter":"ह"}},"single":{"whisper-large-v3":"अब और खेलेंगे हा ह और खेलेंगे. हम","whisper-hindi-medium":"अब और खेलेंगे ह ह हा और खेलेंगे. हम","whisper-hindi-large-v2":"अब और खेलेंगे ह ह हा और खेलेंगे. हम"},"single_wer":{"whisper-large-v3":0.25,"whisper-hindi-medium":0.125,"whisper-hindi-large-v2":0.125},"ens":"अब और खेलेंगे ह ह हा और खेलेंगे. हम","ens_wer":0.125,"ens_table":[["ह ह",3,8.471,[-0.56,4.773,4.258]],["ह",3,4.221,[-1.203,2.281,3.143]],["ह ह",4,3.131,[-2.387,4.09,1.428]],["ह",4,1.788,[0.487,-1.242,2.543]],["ह ह ह",4,-5.148,[-1.109,1.687,-5.726]],["ह ह ह",3,-10.164,[-5.982,-0.378,-3.804]],["ह",7,-12.422,[-8.941,2.736,-6.217]],["ह ह",7,-29.445,[-9.594,-7.564,-12.287]]],"ref_pieces_v3":[[3941,227,3941,105],[8485,242,25411],[8485,244,21981,46758,21981,31945,3941,245,21981],[37139],[37139,17937],[8485,242,25411],[8485,244,21981,46758,21981,31945,3941,245,21981,13],[37139,48521]],"piece_str":[["à¤","ħ","à¤","¬"],["Ġà¤","Ķ","à¤°"],["Ġà¤","ĸ","à¥ĩ","à¤²","à¥ĩ","à¤Ĥ","à¤","Ĺ","à¥ĩ"],["Ġà¤¹","à¤¾"],["Ġà¤","Ķ","à¤°"],["Ġà¤","ĸ","à¥ĩ","à¤²","à¥ĩ","à¤Ĥ","à¤","Ĺ","à¥ĩ","."],["Ġà¤¹","à¤®"]]},"exC":{"id":"6633122755","ref":"अह इ इट्स कंप्युटर साइंस","item":"अह","clean":"इ इट्स कंप्युटर साइंस","group":"longer row","tc":{"toks":["अह","इ","इट्स","कंप्युटर","साइंस"],"hits":[["अह",[0]]],"out":["अह"]},"sim":{"cands":["अह"],"chosen":"अह","index":0},"broken":[],"restore":{"n_viol":0,"per_d":[["अम्","tried",0.0,0],["हां","tried",0.0,0],["आँ","tried",0.0,0],["हह","tried",0.0,0],["उह","tried",0.0,0],["हुह्ह","tried",0.0,0],["ओ","tried",0.0,0],["अम्म","tried",0.0,0],["हाहा","tried",0.0,0],["हुंह","tried",0.0,0],["ओह","tried",0.0,0],["ह","tried",0.0,0],["अहं","tried",0.0,0],["आंह","tried",0.0,0],["हहह","tried",0.0,0],["उ","tried",0.0,0],["अन्न","tried",0.0,0],["हुह","tried",0.0,0],["उम्म","tried",0.0,0],["अह","tried",0.0,0],["हम्म","tried",0.0,0],["आं","tried",0.0,0],["अं","tried",0.0,0]],"text":"इ इट्स कंप्युटर साइंस","d":null,"tok":[]},"text_only":"इ इट्स कंप्युटर साइंस","wer_clean":0.2,"wer_text":0.2,"base":"इ इट्स कंप्युटर साइंस","words":["इ","इट्स","कंप्युटर","साइंस"],"pieces_v3":[[3941,229],[8485,229,3941,253,27099,45938],[31970,31945,3941,103,27099,48268,8703,223,3941,253,25411],[49316,17937,3941,229,31945,45938]],"recs":{"whisper-large-v3":{"S0":-23.474,"S_true":-18.069,"nxt":[-0.25,-4.97,-0.0,-0.0,-0.01],"prop":[0.0,2.4,-7.88,-6.12,-6.37],"sel":[0,1,2,3,4],"cand":[["अम्",0,-31.325],["हां",0,-20.423],["आँ",0,-21.486],["हह",0,-22.835],["उह",0,-22.203],["हुह्ह",0,-35.178],["ओ",0,-23.423],["अम्म",0,-19.879],["हाहा",0,-24.731],["हुंह",0,-25.029],["ह ह ह ह",0,-30.071],["ओह",0,-22.658],["ह",0,-22.106],["अ अ",0,-25.889],["हूं हूं",0,-28.402],["अहं",0,-20.142],["ह ह",0,-17.956],["आंह",0,-31.414],["हहह",0,-25.337],["उ",0,-24.777],["ह ह ह",0,-26.355],["अन्न",0,-30.078],["हुह",0,-24.923],["उम्म",0,-18.011],["अह",0,-18.063],["हम्म",0,-19.02],["आं",0,-25.431],["हुं हुं",0,-32.018],["अं",0,-21.439],["अम्",1,-47.758],["हां",1,-29.892],["आँ",1,-47.944],["हह",1,-31.785],["उह",1,-37.273],["हुह्ह",1,-48.594],["ओ",1,-36.427],["अम्म",1,-40.964],["हाहा",1,-38.114],["हुंह",1,-35.903],["ह ह ह ह",1,-36.382],["ओह",1,-41.402],["ह",1,-20.941],["अ अ",1,-42.64],["हूं हूं",1,-42.55],["अहं",1,-46.251],["ह ह",1,-26.81],["आंह",1,-57.933],["हहह",1,-36.758],["उ",1,-33.43],["ह ह ह",1,-32.046],["अन्न",1,-45.959],["हुह",1,-34.224],["उम्म",1,-34.649],["अह",1,-41.916],["हम्म",1,-27.98],["आं",1,-41.837],["हुं हुं",1,-42.058],["अं",1,-40.243],["अम्",2,-51.636],["हां",2,-36.922],["आँ",2,-54.801],["हह",2,-45.081],["उह",2,-47.15],["हुह्ह",2,-49.608],["ओ",2,-45.858],["अम्म",2,-38.861],["हाहा",2,-48.453],["हुंह",2,-45.455],["ह ह ह ह",2,-55.345],["ओह",2,-45.576],["ह",2,-39.631],["अ अ",2,-55.929],["हूं हूं",2,-52.439],["अहं",2,-49.257],["ह ह",2,-46.418],["आंह",2,-58.77],["हहह",2,-51.671],["उ",2,-46.473],["ह ह ह",2,-50.57],["अन्न",2,-49.454],["हुह",2,-39.541],["उम्म",2,-48.339],["अह",2,-43.614],["हम्म",2,-37.324],["आं",2,-54.447],["हुं हुं",2,-53.305],["अं",2,-50.619],["अम्",3,-53.024],["हां",3,-47.101],["आँ",3,-45.907],["हह",3,-48.971],["उह",3,-49.009],["हुह्ह",3,-59.284],["ओ",3,-42.591],["अम्म",3,-45.336],["हाहा",3,-54.841],["हुंह",3,-52.512],["ह ह ह ह",3,-59.56],["ओह",3,-45.387],["ह",3,-40.534],["अ अ",3,-57.271],["हूं हूं",3,-60.235],["अहं",3,-57.753],["ह ह",3,-48.032],["आंह",3,-55.503],["हहह",3,-55.062],["उ",3,-44.673],["ह ह ह",3,-54.74],["अन्न",3,-52.39],["हुह",3,-49.36],["उम्म",3,-42.16],["अह",3,-51.886],["हम्म",3,-49.151],["आं",3,-48.555],["हुं हुं",3,-66.49],["अं",3,-52.551],["अम्",4,-45.882],["हां",4,-35.63],["आँ",4,-35.381],["हह",4,-39.831],["उह",4,-35.606],["हुह्ह",4,-42.694],["ओ",4,-34.383],["अम्म",4,-33.136],["हाहा",4,-40.434],["हुंह",4,-41.406],["ह ह ह ह",4,-39.803],["ओह",4,-40.652],["ह",4,-34.915],["अ अ",4,-33.439],["हूं हूं",4,-41.564],["अहं",4,-36.948],["ह ह",4,-36.846],["आंह",4,-46.844],["हहह",4,-44.508],["उ",4,-34.599],["ह ह ह",4,-38.57],["अन्न",4,-39.511],["हुह",4,-37.286],["उम्म",4,-34.407],["अह",4,-31.389],["हम्म",4,-36.12],["आं",4,-37.801],["हुं हुं",4,-46.94],["अं",4,-34.358]],"cand2":[["ह ह",[0,0],-30.088],["ह ह",[0,0,0],-32.861],["ह ह",[0,1],-34.537],["ह ह",[0,2],-39.455],["ह ह",[0,3],-41.902],["ह ह",[0,4],-31.144]],"base":null,"letter":null},"whisper-hindi-medium":{"S0":-14.037,"S_true":-18.304,"nxt":[-0.42,-4.39,-0.01,-0.0,-0.01],"prop":[0.0,0.0,-6.08,-11.98,-6.62],"sel":[0,1,2,3,4],"cand":[["अम्",0,-36.431],["हां",0,-17.948],["आँ",0,-20.152],["हह",0,-23.361],["उह",0,-20.595],["हुह्ह",0,-30.459],["ओ",0,-24.395],["अम्म",0,-25.659],["हाहा",0,-32.377],["हुंह",0,-27.334],["ह ह ह ह",0,-35.105],["ओह",0,-23.022],["ह",0,-18.305],["अ अ",0,-40.167],["हूं हूं",0,-35.001],["अहं",0,-21.4],["ह ह",0,-18.986],["आंह",0,-36.041],["हहह",0,-27.006],["उ",0,-26.195],["ह ह ह",0,-29.927],["अन्न",0,-30.852],["हुह",0,-25.171],["उम्म",0,-14.983],["अह",0,-18.316],["हम्म",0,-21.138],["आं",0,-23.945],["हुं हुं",0,-39.294],["अं",0,-22.454],["अम्",1,-50.345],["हां",1,-22.814],["आँ",1,-38.283],["हह",1,-30.818],["उह",1,-32.197],["हुह्ह",1,-34.536],["ओ",1,-30.371],["अम्म",1,-40.643],["हाहा",1,-39.359],["हुंह",1,-33.865],["ह ह ह ह",1,-42.876],["ओह",1,-39.99],["ह",1,-22.659],["अ अ",1,-60.565],["हूं हूं",1,-47.461],["अहं",1,-50.342],["ह ह",1,-30.925],["आंह",1,-54.414],["हहह",1,-37.64],["उ",1,-30.364],["ह ह ह",1,-37.004],["अन्न",1,-43.6],["हुह",1,-30.303],["उम्म",1,-30.293],["अह",1,-39.875],["हम्म",1,-28.66],["आं",1,-39.006],["हुं हुं",1,-43.404],["अं",1,-33.65],["अम्",2,-43.818],["हां",2,-32.01],["आँ",2,-36.496],["हह",2,-35.376],["उह",2,-27.979],["हुह्ह",2,-38.034],["ओ",2,-31.146],["अम्म",2,-37.309],["हाहा",2,-40.777],["हुंह",2,-50.381],["ह ह ह ह",2,-49.88],["ओह",2,-36.952],["ह",2,-29.304],["अ अ",2,-29.091],["हूं हूं",2,-49.686],["अहं",2,-37.243],["ह ह",2,-39.089],["आंह",2,-55.657],["हहह",2,-37.782],["उ",2,-33.35],["ह ह ह",2,-44.418],["अन्न",2,-38.589],["हुह",2,-38.41],["उम्म",2,-35.436],["अह",2,-26.19],["हम्म",2,-33.56],["आं",2,-38.813],["हुं हुं",2,-46.733],["अं",2,-28.425],["अम्",3,-58.005],["हां",3,-36.89],["आँ",3,-43.25],["हह",3,-48.584],["उह",3,-36.295],["हुह्ह",3,-42.773],["ओ",3,-39.144],["अम्म",3,-50.008],["हाहा",3,-48.012],["हुंह",3,-51.756],["ह ह ह ह",3,-71.882],["ओह",3,-41.797],["ह",3,-36.427],["अ अ",3,-57.457],["हूं हूं",3,-48.069],["अहं",3,-45.254],["ह ह",3,-50.435],["आंह",3,-48.672],["हहह",3,-51.233],["उ",3,-42.609],["ह ह ह",3,-62.279],["अन्न",3,-56.709],["हुह",3,-46.346],["उम्म",3,-38.153],["अह",3,-40.318],["हम्म",3,-36.87],["आं",3,-40.93],["हुं हुं",3,-53.846],["अं",3,-41.714],["अम्",4,-47.377],["हां",4,-30.576],["आँ",4,-26.768],["हह",4,-33.35],["उह",4,-27.412],["हुह्ह",4,-30.186],["ओ",4,-30.006],["अम्म",4,-27.476],["हाहा",4,-37.212],["हुंह",4,-36.932],["ह ह ह ह",4,-44.716],["ओह",4,-27.852],["ह",4,-28.617],["अ अ",4,-29.173],["हूं हूं",4,-36.207],["अहं",4,-31.67],["ह ह",4,-31.955],["आंह",4,-51.726],["हहह",4,-39.453],["उ",4,-39.143],["ह ह ह",4,-38.335],["अन्न",4,-37.796],["हुह",4,-30.031],["उम्म",4,-25.01],["अह",4,-25.138],["हम्म",4,-24.303],["आं",4,-35.533],["हुं हुं",4,-35.485],["अं",4,-29.946]],"cand2":[["उम्म",[0,0],-25.047],["उम्म",[0,0,0],-36.469],["उम्म",[0,1],-30.437],["उम्म",[0,2],-31.811],["उम्म",[0,3],-36.08],["उम्म",[0,4],-24.023]],"base":null,"letter":null},"whisper-hindi-large-v2":{"S0":-14.795,"S_true":-15.631,"nxt":[-0.06,-1.92,-0.0,-0.0,-0.02],"prop":[0.0,0.0,-9.36,-12.1,-6.44],"sel":[0,1,2,3,4],"cand":[["अम्",0,-34.244],["हां",0,-20.981],["आँ",0,-17.933],["हह",0,-24.906],["उह",0,-15.567],["हुह्ह",0,-41.71],["ओ",0,-18.304],["अम्म",0,-27.454],["हाहा",0,-35.095],["हुंह",0,-34.385],["ह ह ह ह",0,-55.637],["ओह",0,-26.408],["ह",0,-17.87],["अ अ",0,-37.86],["हूं हूं",0,-41.263],["अहं",0,-24.331],["ह ह",0,-31.854],["आंह",0,-32.949],["हहह",0,-37.814],["उ",0,-25.603],["ह ह ह",0,-46.748],["अन्न",0,-36.697],["हुह",0,-26.639],["उम्म",0,-22.616],["अह",0,-15.635],["हम्म",0,-24.328],["आं",0,-18.334],["हुं हुं",0,-48.507],["अं",0,-18.56],["अम्",1,-42.669],["हां",1,-48.964],["आँ",1,-35.787],["हह",1,-40.255],["उह",1,-32.17],["हुह्ह",1,-53.028],["ओ",1,-29.019],["अम्म",1,-33.268],["हाहा",1,-61.911],["हुंह",1,-47.071],["ह ह ह ह",1,-54.472],["ओह",1,-41.909],["ह",1,-22.358],["अ अ",1,-37.005],["हूं हूं",1,-49.775],["अहं",1,-45.786],["ह ह",1,-34.257],["आंह",1,-54.029],["हहह",1,-52.562],["उ",1,-26.435],["ह ह ह",1,-44.916],["अन्न",1,-42.467],["हुह",1,-40.867],["उम्म",1,-27.257],["अह",1,-33.294],["हम्म",1,-33.176],["आं",1,-39.653],["हुं हुं",1,-57.094],["अं",1,-33.149],["अम्",2,-42.691],["हां",2,-36.711],["आँ",2,-31.559],["हह",2,-43.367],["उह",2,-35.379],["हुह्ह",2,-41.853],["ओ",2,-30.597],["अम्म",2,-35.152],["हाहा",2,-51.462],["हुंह",2,-36.071],["ह ह ह ह",2,-56.225],["ओह",2,-41.316],["ह",2,-32.014],["अ अ",2,-36.431],["हूं हूं",2,-39.479],["अहं",2,-41.024],["ह ह",2,-40.922],["आंह",2,-51.361],["हहह",2,-55.637],["उ",2,-33.433],["ह ह ह",2,-49.242],["अन्न",2,-46.546],["हुह",2,-33.21],["उम्म",2,-34.122],["अह",2,-34.299],["हम्म",2,-34.413],["आं",2,-37.829],["हुं हुं",2,-40.064],["अं",2,-28.932],["अम्",3,-54.784],["हां",3,-44.507],["आँ",3,-42.908],["हह",3,-53.356],["उह",3,-39.663],["हुह्ह",3,-45.48],["ओ",3,-37.72],["अम्म",3,-46.522],["हाहा",3,-57.662],["हुंह",3,-48.538],["ह ह ह ह",3,-75.138],["ओह",3,-46.494],["ह",3,-40.492],["अ अ",3,-45.037],["हूं हूं",3,-51.253],["अहं",3,-49.792],["ह ह",3,-53.55],["आंह",3,-59.826],["हहह",3,-63.974],["उ",3,-35.479],["ह ह ह",3,-64.722],["अन्न",3,-50.03],["हुह",3,-38.807],["उम्म",3,-38.485],["अह",3,-41.763],["हम्म",3,-46.066],["आं",3,-49.977],["हुं हुं",3,-59.585],["अं",3,-42.0],["अम्",4,-38.032],["हां",4,-36.574],["आँ",4,-24.621],["हह",4,-45.103],["उह",4,-29.079],["हुह्ह",4,-44.245],["ओ",4,-27.742],["अम्म",4,-27.087],["हाहा",4,-47.848],["हुंह",4,-44.858],["ह ह ह ह",4,-64.115],["ओह",4,-35.169],["ह",4,-33.462],["अ अ",4,-30.442],["हूं हूं",4,-47.889],["अहं",4,-32.448],["ह ह",4,-47.478],["आंह",4,-42.969],["हहह",4,-54.372],["उ",4,-25.055],["ह ह ह",4,-55.705],["अन्न",4,-31.218],["हुह",4,-40.067],["उम्म",4,-26.152],["अह",4,-31.146],["हम्म",4,-37.2],["आं",4,-30.938],["हुं हुं",4,-54.105],["अं",4,-25.564]],"cand2":[["उह",[0,0],-34.156],["उह",[0,0,0],-48.747],["उह",[0,1],-33.266],["उह",[0,2],-36.06],["उह",[0,3],-38.827],["उह",[0,4],-27.308]],"base":null,"letter":null}},"single":{"whisper-large-v3":"ह ह इ इट्स कंप्युटर साइंस","whisper-hindi-medium":"उम्म इ इट्स कंप्युटर साइंस","whisper-hindi-large-v2":"उह इ इट्स कंप्युटर साइंस"},"single_wer":{"whisper-large-v3":0.4,"whisper-hindi-medium":0.2,"whisper-hindi-large-v2":0.2},"ens":"अह इ इट्स कंप्युटर साइंस","ens_wer":0.0,"ens_table":[["अह",0,0.292,[5.411,-4.279,-0.84]],["उम्म",0,-3.304,[5.463,-0.946,-7.821]],["ह",0,-5.975,[1.368,-4.268,-3.075]],["उह",0,-6.059,[1.271,-6.558,-0.772]],["हां",0,-7.046,[3.051,-3.911,-6.186]],["आँ",0,-7.265,[1.988,-6.115,-3.138]],["अं",0,-10.147,[2.035,-8.417,-3.765]],["हम्म",0,-12.18,[4.454,-7.101,-9.533]]],"ref_pieces_v3":[[3941,227,44500],[8485,229],[8485,229,3941,253,27099,45938],[31970,31945,3941,103,27099,48268,8703,223,3941,253,25411],[49316,17937,3941,229,31945,45938]],"piece_str":[["à¤","ĩ"],["Ġà¤","ĩ","à¤","Ł","à¥į","à¤¸"],["Ġà¤ķ","à¤Ĥ","à¤","ª","à¥į","à¤¯","à¥","ģ","à¤","Ł","à¤°"],["Ġà¤¸","à¤¾","à¤","ĩ","à¤Ĥ","à¤¸"]]},"batch":{"seqs":[[50258,50276,50360,50364,44500,8703,224,31945,37139,8703,224,31945,8485,103,27099,46758,17937,35082,33279,31945,3941,245,48449,21981,31945,37139,48521,21981,31945,8485,237,41858,27099,3941,253,33279,3941,113,33279,3941,253,31881,8485,255,31881,8485,103,27099,46758,17937,35082,31970,25411,35082,31881,37139,33926,36158,31881,37139,43372,50257],[50258,50276,50360,50364,3941,227,3941,105,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,37139,37139,17937,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,13,37139,48521,50257]],"L":62,"inp":[[50258,50276,50360,50364,44500,8703,224,31945,37139,8703,224,31945,8485,103,27099,46758,17937,35082,33279,31945,3941,245,48449,21981,31945,37139,48521,21981,31945,8485,237,41858,27099,3941,253,33279,3941,113,33279,3941,253,31881,8485,255,31881,8485,103,27099,46758,17937,35082,31970,25411,35082,31881,37139,33926,36158,31881,37139,43372,50257],[50258,50276,50360,50364,3941,227,3941,105,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,37139,37139,17937,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,13,37139,48521,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257,50257]],"lab":[[-100,-100,-100,44500,8703,224,31945,37139,8703,224,31945,8485,103,27099,46758,17937,35082,33279,31945,3941,245,48449,21981,31945,37139,48521,21981,31945,8485,237,41858,27099,3941,253,33279,3941,113,33279,3941,253,31881,8485,255,31881,8485,103,27099,46758,17937,35082,31970,25411,35082,31881,37139,33926,36158,31881,37139,43372,50257,-100],[-100,-100,-100,3941,227,3941,105,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,37139,37139,17937,8485,242,25411,8485,244,21981,46758,21981,31945,3941,245,21981,13,37139,48521,50257,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100,-100]]},"sched":{"whisper-large-v3":{"val":{"rows":719,"batches":180,"steps":450,"warm":45,"opt_steps":450,"leftover":0},"full":{"rows":900,"batches":225,"steps":562,"warm":56,"opt_steps":560,"leftover":1}},"whisper-hindi-medium":{"val":{"rows":719,"batches":90,"steps":450,"warm":45,"opt_steps":450,"leftover":0},"full":{"rows":900,"batches":113,"steps":565,"warm":56,"opt_steps":565,"leftover":0}},"whisper-hindi-large-v2":{"val":{"rows":719,"batches":180,"steps":450,"warm":45,"opt_steps":450,"leftover":0},"full":{"rows":900,"batches":225,"steps":562,"warm":56,"opt_steps":560,"leftover":1}}},"panel":{"n":184,"prior":[["हूं हूं",14],["उम्म",12],["हम्म",12],["हम्म हम्म",7],["हम्म हम्म हम्म",4],["हूं हूं हूं हूं",4],["उम्म उम्म",3],["हुंह हुंह",2],["हुह हुह हुह",2],["हुह",2],["उम्म उम्म उम्म",1],["ह ह ह ह ह ह",1]],"prior_total":70,"same_texts":true,"n_emp":16,"examples":[["3513792787","ओह","उम्म",1.0,"हम्म"],["6672432228","उम्म","हम्म",1.0,"हम्म"],["3883921658","हुह हुह","हूं हूं",1.0,"हम्म"],["2870456556","हुह","हम्म",1.0,"हम्म"],["0916094825","आं","उम्म",1.0,"हम्म"],["6404854141","हम्म हम्म","हूं हूं",1.0,"हम्म"],["0994443844","हुह हुह हुह","हम्म हम्म हम्म",1.0,"हम्म"],["4004351886","हूं हूं हूं हूं हूं हूं","हम्म हम्म हम्म",1.0,"हम्म"],["5523198060","हां हां हां हां हां","हां हां हां हां",0.2,"हम्म"],["2361813443","हम्म","हम्म",0.0,"हम्म"],["0661807498","हुं हुं","हूं हूं",1.0,"हम्म"],["1284937560","उम्म","उम्म",0.0,"हम्म"],["4443262960","हम्म हम्म","उम्म",1.0,"हम्म"],["1154145167","हम्म हम्म हम्म","हूं हूं",1.0,"हम्म"],["2650605557","हम्म","हम्म",0.0,"हम्म"],["9402739701","हुह हुह","हम्म हम्म",1.0,"हम्म"]],"detail":{"id":"1284937560","ref":"उम्म","item":"उम्म","rows":[["उम्म",[-0.81,-1.62,-1.26],-1.23,12,-2.56,-3.79],["हूं हूं",[-2.07,-1.25,-1.67],-1.66,14,-2.41,-4.08],["हम्म",[-1.12,-3.38,-1.68],-2.06,12,-2.56,-4.62],["हुह",[-3.34,-2.7,-1.89],-2.64,2,-4.17,-6.81],["हम्म हम्म",[-6.41,-5.56,-4.02],-5.33,7,-3.07,-8.4],["हुह हुह",[-7.99,-2.97,-4.46],-5.14,1,-4.68,-9.82],["उम्म उम्म",[-7.68,-5.01,-6.12],-6.27,3,-3.83,-10.1],["हुंह",[-5.9,-4.76,-3.58],-4.75,0,-5.78,-10.53],["अम्म",[-6.95,-6.96,-7.12],-7.01,1,-4.68,-11.69],["ह ह",[-7.01,-6.58,-5.59],-6.39,0,-5.78,-12.17]]}},"known":{"n":10,"kinds":{"train":8,"pair":2},"ex_train":["4120362993","हां नहीं मिलती हमारे इधर नहीं मिलती।","हां नहीं मिलती ह ह हमारे इधर नहीं मिलती।"],"ex_pair":{"a":"0210786510","ca":"उह मेंटली भी मतलब इसी वज़े से माइग्रेन ये सारी चीज़े हो रही हैं कि हम लोग अपने जीवन से सारी व्यायाम की चीज़े हटा दिये हैं जैसे साइकल चलाना पैदल ना चलना ये सारी चीजों की वज़े से","b":"9018849646","cb":"मेंटली भी मतलब इसी वज़े से माइग्रेन ये सारी चीज़े हो रही हैं कि हम लोग अपने जीवन से सारी व्यायाम की चीज़े हटा दिये हैं जैसे साइकल चलाना अह पैदल ना चलना ये सारी चीजों की वज़े से","orig":"उह मेंटली भी मतलब इसी वज़े से माइग्रेन ये सारी चीज़े हो रही हैं कि हम लोग अपने जीवन से सारी व्यायाम की चीज़े हटा दिये हैं जैसे साइकल चलाना अह पैदल ना चलना ये सारी चीजों की वज़े से","how":"same utterance twice in this file, items अह and उह deleted"}},"empty_test":10,"first_items":{"अम्":[3941,8485],"हां":[44500,37139],"आँ":[3941,8485],"हह":[44500,37139],"उह":[3941,8485],"हुह्ह":[44500,37139],"ओ":[3941,8485],"अम्म":[3941,8485],"हाहा":[44500,37139],"हुंह":[44500,37139],"ह ह ह ह":[44500,37139],"ओह":[3941,8485],"ह":[44500,37139],"अ अ":[3941,8485],"हूं हूं":[44500,37139],"अहं":[3941,8485],"ह ह":[44500,37139],"आंह":[3941,8485],"हहह":[44500,37139],"उ":[3941,8485],"ह ह ह":[44500,37139],"अन्न":[3941,8485],"हुह":[44500,37139],"उम्म":[3941,8485],"अह":[3941,8485],"हम्म":[44500,37139],"आं":[3941,8485],"हुं हुं":[44500,37139],"अं":[3941,8485]}};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtInt=n=>Math.round(n).toLocaleString("en-US");
+const minus=s=>String(s).replace(/-/g,"−");
+const f2=v=>minus(v.toFixed(2)), f3=v=>minus(v.toFixed(3));
+const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(3);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function hexRgb(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+let C1,C2,C3;function refreshColors(){C1=hexRgb(css("--s1"));C2=hexRgb(css("--s2"));C3=hexRgb(css("--s3"));}
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a)).toFixed(3)})`;
+const tip=$("#tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(t){tip.innerHTML=t.dataset.tip;tip.style.display="block";
+  tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+"px";}else tip.style.display="none";});
+document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go)document.getElementById(go.dataset.go).scrollIntoView({behavior:"smooth"});});
+const links=$$("#toc a");
+const navIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}),{rootMargin:"-30% 0px -60% 0px"});
+$$("main section[id]").forEach(s=>navIO.observe(s));
+function toggleGroup(sel,cb){$$(sel).forEach(b=>b.addEventListener("click",()=>{$$(sel).forEach(x=>x.classList.toggle("on",x===b));cb(b);}));}
+const H=s=>`<span class="hi">${esc(s)}</span>`;
+
+/* ---------- notebook helpers ported to JS (same rules) ---------- */
+const PUNCT=".,!?\u0964\u2026-\u2013:;\u3002";
+const norm=s=>s.split(/\s+/).filter(Boolean).join(" ");
+const stripPunct=t=>{let a=0,b=t.length;while(a<b&&PUNCT.includes(t[a]))a++;while(b>a&&PUNCT.includes(t[b-1]))b--;return t.slice(a,b);};
+const hostClean=(text,item)=>norm(text.split(item).join(""));
+const broken=text=>text.split(" ").filter(t=>t&&/^[\p{Mn}\p{Mc}]/u.test(t));
+const isCons=ch=>{const o=ch.codePointAt(0);return (o>=0x915&&o<=0x939)||(o>=0x958&&o<=0x95F);};
+const needsCons=ch=>{const o=ch.codePointAt(0);return o===0x93C||(o>=0x93E&&o<=0x94D)||(o>=0x962&&o<=0x963);};
+const isDevaMark=ch=>{const o=ch.codePointAt(0);return (o>=0x900&&o<=0x903)||needsCons(ch);};
+function violationsAt(tok){const ch=[...tok],out=[];ch.forEach((c,i)=>{if(i===0){if(isDevaMark(c))out.push(i);}else if(needsCons(c)&&!(isCons(ch[i-1])||ch[i-1].codePointAt(0)===0x93C))out.push(i);});return out;}
+function structuralFix(tok,d){const dc=isCons(d),out=[];let fixed=0;[...tok].forEach((c,i)=>{if(i===0){if(isDevaMark(c)&&(dc||!needsCons(c))){out.push(d);fixed++;}}
+  else if(needsCons(c)&&!(isCons(out[out.length-1])||out[out.length-1].codePointAt(0)===0x93C)&&dc){out.push(d);fixed++;}out.push(c);});return [out.join(""),fixed];}
+const insertAt=(words,x,gaps)=>{const w=[...words];[...gaps].sort((a,b)=>b-a).forEach(g=>w.splice(g,0,x));return w.join(" ");};
+function isItemRun(words,items){for(const d of [...items].sort((a,b)=>b.split(" ").length-a.split(" ").length)){const s=d.split(" ");if(words.length&&words.length%s.length===0&&words.join(" ")===Array(words.length/s.length).fill(d).join(" "))return d;}return null;}
+function dpTable(ref,hyp){const a=ref.split(" "),b=hyp?hyp.split(" "):[];const M=[...Array(a.length+1)].map((_,i)=>[...Array(b.length+1)].map((_,j)=>i===0?j:(j===0?i:0)));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)M[i][j]=Math.min(M[i-1][j]+1,M[i][j-1]+1,M[i-1][j-1]+(a[i-1]!==b[j-1]?1:0));return {a,b,M};}
+const rowWer=(ref,hyp)=>{const t=dpTable(ref,hyp);return t.M[t.a.length][t.b.length]/Math.max(1,t.a.length);};
+const EXK=["A","B","C"],EX=k=>DATA["ex"+k];
+const MN=["whisper-large-v3","whisper-hindi-medium","whisper-hindi-large-v2"],MS=["large-v3","hindi-medium","hindi-large-v2"];
+
+/* ---------- 0 cards ---------- */
+function markDeleted(ref,item){const parts=ref.split(item);return parts.map(esc).join(`<span class="del">${esc(item)}</span>`);}
+function renderCards(){const desc={A:"the long-row path: 9 clean words, a two-word item; the three models' sum fixes medium's miss",B:"the damaged-letter path: the letter ह was deleted from inside words",C:"the ≤ 8-word path (4 clean words): each model alone is wrong, the three added are right"};
+  $("#exCards").innerHTML=EXK.map(k=>{const e=EX(k);return `<div class="excard"><b class="k">${k}</b><span class="small muted">id ${e.id} · item ${H(e.item)} · ${esc(e.group)}</span>
+   <div class="small" style="margin-top:6px">ref (the answer):</div><div class="hi" style="font-size:16px">${markDeleted(e.ref,e.item)}</div>
+   <div class="small" style="margin-top:4px">clean (the input):</div><div class="hi" style="font-size:16px">${e.clean.split(" ").map(t=>broken(t).length?`<span class="brk">${esc(t)}</span>`:esc(t)).join(" ")}</div>
+   <div class="small muted" style="margin-top:6px">${desc[k]}</div></div>`;}).join("");}
+
+/* ---------- 1 ---------- */
+function renderNorm(){const s=$("#normIn").value;$("#normOut").innerHTML=`norm(${esc(JSON.stringify(s))})\n= ${esc(JSON.stringify(norm(s)))}`;}
+$("#normIn").addEventListener("input",renderNorm);
+function renderItems(){const occ=new Map(DATA.occ);const W=820,L=110,rh=19,its=[...DATA.items].sort((a,b)=>(occ.get(b)||0)-(occ.get(a)||0)),H2=its.length*rh+8,max=180;
+  let s=`<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="items by count">`;
+  its.forEach((d,i)=>{const v=occ.get(d)||0,w=(W-L-60)*v/max,y=i*rh+4,one=[...d].length===1;s+=`<text x="${L-8}" y="${y+12}" text-anchor="end" class="hi" style="font-size:13px;fill:var(--ink)">${esc(d)}</text>
+    <rect x="${L}" y="${y}" width="${Math.max(1,w)}" height="14" rx="3" fill="${one?"var(--s2)":d.includes(" ")?"var(--s3)":"var(--s1)"}" data-tip="${esc(d)}: in ${v} training rows${one?" (a single letter)":d.includes(" ")?" (several words)":""}"/><text x="${L+w+6}" y="${y+12}" style="fill:var(--ink)">${v}</text>`;});
+  $("#itemBars").innerHTML=s+`</svg><div class="legend"><span><i style="background:var(--s1)"></i>one word</span><span><i style="background:var(--s3)"></i>several words</span><span><i style="background:var(--s2)"></i>a single letter</span></div>`;}
+
+/* ---------- 2 ---------- */
+let tcSel="A";
+function renderTC(){$("#tcBtns").innerHTML=EXK.map(k=>`<button class="${k===tcSel?"on":""}" data-tc="${k}">row ${k}</button>`).join("");
+  const e=EX(tcSel),T=e.tc,hit=new Set();T.hits.forEach(([d,pos])=>pos.forEach(p=>d.split(" ").forEach((_,q)=>hit.add(p+q))));
+  $("#tcOut").innerHTML=`<div class="small" style="margin-top:6px"><code>toks = [strip_punct(t) for t in ref.split()]</code> (punctuation at token edges removed):</div>
+   <div>${T.toks.map((t,i)=>`<span class="wchip hi ${hit.has(i)?"match":""}" data-tip="toks[${i}]">${esc(t)}</span>`).join("")}</div>
+   <div class="small" style="margin-top:6px">For each of the 29 items, <code>seq = d.split()</code> slides along <code>toks</code>; a match needs every word equal:</div>
+   <table class="full">${T.hits.map(([d,pos])=>`<tr><td class="hi">${esc(d)}</td><td>${d.split(" ").length} word(s)</td><td>matches at toks[${pos.join("], toks[")}]</td></tr>`).join("")}</table>
+   <div class="state">token_candidates(ref, ITEMS) = ${esc(JSON.stringify(T.out))}</div>
+   <div class="small muted">${tcSel==="B"?"Row B: the single letter ह is a whole token here (position 3), so it is a candidate. The fallback (any item of 2+ characters found as a substring) is used only when no item matches as whole tokens.":"Only whole-token matches count: an item hidden inside a longer word is not a candidate here."}</div>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tc]");if(b){tcSel=b.dataset.tc;renderTC();}});
+function renderHC(){const k=$("#hcRow").value,item=$("#hcItem").value,ref=EX(k).ref,out=hostClean(ref,item),br=broken(out);
+  const n=ref.split(item).length-1;
+  $("#hcOut").innerHTML=`<div class="small" style="margin-top:8px">${n?`${n} occurrence(s) of ${H(item)} as a substring:`:`${H(item)} does not occur in this text, so nothing changes.`}</div>
+   <div class="hi" style="font-size:17px;margin:4px 0">${markDeleted(ref,item)}</div>
+   <div class="small">host_clean(ref, ${H(item)}) =</div><div class="hi" style="font-size:17px">${out?out.split(" ").map(t=>br.includes(t)?`<span class="brk" data-tip="starts with a combining mark: broken">${esc(t)}</span>`:esc(t)).join(" "):'<span class="muted">(empty: the row was only this item)</span>'}</div>
+   <div class="small" style="margin-top:4px">broken_tokens = ${esc(JSON.stringify(br))} · group: <b>${!out?"empty clean text":([...item].length===1||br.length)?"damaged words":ref.split(" ").length<=4?"short row":"longer row"}</b></div>`;}
+function initHC(){$("#hcRow").innerHTML=EXK.map(k=>`<option value="${k}">row ${k}</option>`).join("");$("#hcRow").value="B";
+  $("#hcItem").innerHTML=DATA.items.map(d=>`<option>${esc(d)}</option>`).join("");$("#hcItem").value="ह";
+  ["#hcRow","#hcItem"].forEach(s=>$(s).addEventListener("change",renderHC));}
+
+/* ---------- 3 ---------- */
+function renderFolds(){const F=DATA.folds,W=820,H2=46,tot=F.sizes.reduce((a,b)=>a+b,0);let x=10,s=`<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="fold sizes">`;
+  F.sizes.forEach((n,i)=>{const w=(W-20)*n/tot;s+=`<rect x="${x}" y="6" width="${w-3}" height="26" rx="4" fill="${i===0?"var(--s2)":"var(--s1)"}" opacity="${i===0?1:0.6}" data-tip="fold ${i}: ${n} rows${i===0?" (held out: va_rows)":""}"/><text x="${x+w/2}" y="24" text-anchor="middle" style="fill:#fff;font-size:12px">fold ${i}: ${n}${i===0?" held out":""}</text>`;x+=w;});
+  $("#foldBar").innerHTML=s+"</svg>";
+  $("#grpNote").innerHTML=`${fmtInt(F.groups)} groups; ${F.multi} long transcripts occur more than once (${F.multi_rows} rows), and each such group lands in one fold.`;
+  const G=DATA.groups_va,order=["longer row","damaged words","short row (<= 4 words)","empty clean text"],tot2=order.reduce((a,k)=>a+(G[k]||0),0);
+  let g=`<svg viewBox="0 0 ${W} 40" width="100%" role="img" aria-label="held-out groups">`;x=10;order.forEach((k,i)=>{const n=G[k]||0,w=(W-20)*n/tot2;g+=`<rect x="${x}" y="4" width="${w-3}" height="26" rx="4" fill="${["var(--s1)","var(--s2)","var(--s3)","var(--base-2)"][i]}" data-tip="${k}: ${n} rows"/><text x="${x+w/2}" y="22" text-anchor="middle" style="fill:#fff;font-size:12px">${w>90?k.replace(" (<= 4 words)","")+": "+n:n}</text>`;x+=w;});
+  $("#groupBars").innerHTML=g+"</svg>";}
+
+/* ---------- 4 ---------- */
+let werSel="A";
+function renderDP(){const A=EX("A"),C=EX("C");let ref,hyp,lab;
+  if(werSel==="A"){ref=A.ref;hyp=A.clean;lab="row A: reference vs the clean text (what you get by changing nothing)";}
+  else if(werSel==="Ab"){ref=A.ref;hyp="हूं "+A.clean;lab="row A: reference vs inserting only one हूं";}
+  else {ref=C.ref;hyp=C.single[MN[0]];lab="row C: reference vs large-v3 alone (it inserted ह ह)";}
+  const T=dpTable(ref,hyp);let h=`<table class="tkt"><tr><th></th><th>∅</th>${T.b.map((w,j)=>`<th class="hi" style="font-size:12px;text-align:center">${esc(w)}</th>`).join("")}</tr>`;
+  T.M.forEach((row,i)=>{h+=`<tr><th class="hi" style="font-size:12px">${i?esc(T.a[i-1]):"∅"}</th>`+row.map((v,j)=>{let why="";if(i&&j){const d=T.M[i-1][j-1]+(T.a[i-1]!==T.b[j-1]?1:0);why=`min(above ${T.M[i-1][j]}+1, left ${T.M[i][j-1]}+1, diagonal ${T.M[i-1][j-1]}+${T.a[i-1]!==T.b[j-1]?1:0}) = ${v}`;}
+    const last=i===T.a.length&&j===T.b.length;return `<td style="background:${last?"var(--accent)":rgba(C1,0.08+0.6*v/Math.max(1,T.a.length))};${last?"color:#fff;font-weight:700":""}" data-tip="${why||"first row/column: "+v+" edits"}">${v}</td>`;}).join("")+"</tr>";});
+  $("#dpOut").innerHTML=h+"</table>";const e=T.M[T.a.length][T.b.length];
+  $("#dpText").innerHTML=`${lab}: <b>${e}</b> edit${e===1?"":"s"} ÷ ${T.a.length} reference words = <b>${(e/T.a.length).toFixed(4)}</b>.`;}
+toggleGroup(".werb",b=>{werSel=b.dataset.w;renderDP();});
+
+/* ---------- 5 ---------- */
+function renderRestorer(){const R=DATA.restorer;$("#rsV").textContent=fmtInt(R.vocab);$("#rsN").textContent=fmtInt(R.n);$("#rsMh").textContent=R.maps["ह"];$("#rsMu").textContent=R.maps["उ"];$("#rsMo").textContent=R.maps["ओ"];$("#rsE").textContent=R.empty_guess;
+  const B=EX("B").restore;$("#rbTable").innerHTML=`<table class="full"><tr><th>clean token t</th><th class="n">violations</th><th>maps["ह"].get(t)</th><th class="n">lp(t)</th><th class="n">lp(best)</th><th class="n">gain</th><th>result</th></tr>`+
+   B.tok.map(t=>`<tr><td class="hi" style="font-size:16px">${t.viol?`<span class="brk">${esc(t.tok)}</span>`:esc(t.tok)}</td><td class="n">${t.viol}</td><td class="hi">${t.cands.length?t.cands.map(c=>`${esc(c[0])} ×${c[1]}`).join(", "):'<span class="muted">none: no training word becomes this when ह is deleted</span>'}</td><td class="n">${f2(t.lp_tok)}</td><td class="n">${t.lp_best==null?"":f2(t.lp_best)}</td><td class="n">${t.gain?"+"+t.gain.toFixed(2):"0"}</td><td class="hi" style="font-size:16px">${t.best!==t.tok?`<span class="ins">${esc(t.best)}</span>`:esc(t.best)}</td></tr>`).join("")+"</table>";
+  const unseen=Math.log(0.05/(R.n+0.05*(R.vocab+1)));
+  $("#rbText").innerHTML=`An unseen token gets lp = log(0.05 / (${fmtInt(R.n)} + 0.05 × ${fmtInt(R.vocab+1)})) = <b>${f2(unseen)}</b>. <span class="hi">ा</span> → <span class="hi">हा</span> (seen 47 times) gains 6.85; <span class="hi">म</span> → <span class="hi">हम</span> (128 times) gains 2.90. Total for ह: <b>9.75</b>, two words changed. Words that are fine stay as they are: <span class="hi">अब</span> is not a key of maps["ह"].`;}
+let riSel="B";
+function renderRI(){const r=EX(riSel).restore,tried=r.per_d.filter(x=>x[1]==="tried"),skip=r.per_d.filter(x=>x[1]!=="tried");
+  $("#riOut").innerHTML=`<div class="small" style="margin-top:6px">n_viol = <b>${r.n_viol}</b> (sum of violations over the clean tokens). Loop over the ${r.per_d.length} single-word items in <code>self.maps</code>:</div>
+   <table class="full"><tr><th>item d</th><th>outcome</th><th class="n">total gain</th><th class="n">words changed</th></tr>${tried.map(x=>`<tr><td class="hi">${esc(x[0])}</td><td>tried</td><td class="n ${x[2]>0?"ok":""}">${x[2].toFixed(2)}</td><td class="n">${x[3]}</td></tr>`).join("")}
+   ${skip.length?`<tr><td colspan="4" class="small muted">skipped: ${skip.map(x=>`${esc(x[0])} (${x[1].replace("skip: ","")})`).join(", ")}</td></tr>`:""}</table>
+   <div class="state">restore_info(clean) = (${esc(JSON.stringify(r.text))}, ${r.d?JSON.stringify(r.d):"None"})</div>
+   <div class="small">${r.d?`n_viol &gt; 0, so the best single letter is accepted whatever its gain: the row is rebuilt as base text, and <code>probe</code> will only try putting back <span class="hi">${esc(r.d)}</span> itself (chapter 11).`:"No item changes any word (gain 0 &lt; min_gain 8), so the clean text is returned unchanged and the deleted item is still unknown."}</div>`;}
+toggleGroup(".rib",b=>{riSel=b.dataset.r;renderRI();});
+function renderSF(){const t=$("#sfTok").value.trim(),d=$("#sfD").value;if(!t){$("#sfOut").innerHTML="";return;}const v=violationsAt(t),[fx,k]=structuralFix(t,d);
+  const chars=[...t].map((c,i)=>`<span class="wchip ${v.includes(i)?"brk":""}" style="font-size:18px" data-tip="U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")} · ${isCons(c)?"consonant":needsCons(c)?"vowel sign / virama / nukta: needs a consonant before it":isDevaMark(c)?"mark":"other"}">${esc(c)}</span>`).join("");
+  $("#sfOut").innerHTML=`<div style="margin-top:6px">${chars}</div><div class="small">violations = <b>${v.length}</b>${v.length?` at character ${v.join(", ")}`:""}. structural_fix → <span class="hi" style="font-size:18px">${esc(fx)}</span>, repaired <b>${k}</b> (credited ${8*k} as gain).</div>`;}
+["#sfTok","#sfD"].forEach(s=>$(s).addEventListener("input",renderSF));
+
+/* ---------- 6 ---------- */
+function renderTokens(){const S=DATA.spec,roles={"<|startoftranscript|>":"start of the decoder sequence","<|hi|>":"language: Hindi","<|transcribe|>":"task: transcribe (not translate)","<|notimestamps|>":"plain text, no timestamps","<|endoftext|>":"end; also used for padding"};
+  $("#specTable").innerHTML=Object.keys(S.v3).map(k=>`<tr><td><code>${esc(k)}</code></td><td class="n">${S.v3[k]}</td><td class="n ${S.v3[k]!==S.medium[k]?"warnc":""}">${S.medium[k]}</td><td>${roles[k]}</td></tr>`).join("");
+  const A=EX("A");$("#pieceOut").innerHTML=`<div class="small"><code>pieces = [text_ids(words[0])] + [text_ids(" " + w) for w in words[1:]]</code>: the space belongs to the next word (the <code>Ġ</code>).</div><table class="full">`+
+   A.words.map((w,i)=>`<tr><td class="hi" style="font-size:16px;white-space:nowrap">${esc(w)}</td><td class="n">${A.pieces_v3[i].length}</td><td class="mono" style="font-size:11.5px">${A.pieces_v3[i].map((id,j)=>`<span class="pc" style="${id===8485?"outline:1px solid var(--warn)":""}" data-tip="${esc(A.piece_str[i][j])}">${id}</span>`).join("")}</td></tr>`).join("")+
+   `</table><div class="small muted">Hover an id for its byte-level BPE string. Outlined = 8485, the shared first token.</div>`;}
+
+/* ---------- 8 ---------- */
+function renderEnc(){const d=+$("#encM").value,b=1500*d*2;$("#encOut").innerHTML=`<div class="small" style="margin-top:6px">one clip: 1,500 × ${fmtInt(d)} values × 2 bytes (fp16) = <b>${(b/2**20).toFixed(2)} MiB</b> · all 1,000 clips (train + test): <b>${(b*1000/2**30).toFixed(2)} GiB</b> of CPU memory, held in <code>sc.enc</code> and copied to the GPU per batch by <code>enc_batch</code>.</div>`;}
+$("#encM").addEventListener("change",renderEnc);
+
+/* ---------- 9 ---------- */
+function wordStarts(k){const p=EX(k).ref_pieces_v3,st=new Set();let s=4;p.forEach(q=>{st.add(s);s+=q.length;});return st;}
+function renderFit(){const B=DATA.batch,t=+$("#ft").value;$("#ftV").textContent=t;const W=[wordStarts("A"),wordStarts("B")],lens=B.seqs.map(q=>q.length);
+  const cell=(r,j,kind)=>{const v=kind==="inp"?B.inp[r][j]:B.lab[r][j];const pad=j>=lens[r];let cls=pad?"pd":j<4?"pf":(v===50257?"eo":"tx");if(kind==="lab"){cls=v===-100?"ig":(v===50257?"eo":"tx");}
+    return `<td class="${cls} ${j===t||(kind==="lab"&&j===t)?"on":""} ${W[r].has(j)&&kind==="inp"?"wb":""}" data-tip="${kind}[${r}, ${j}] = ${v}${pad?" (padding)":""}">${v===-100?"−100":v}</td>`;};
+  const cols=B.L-1;let h=`<table class="tkt"><tr><th>position</th>${[...Array(B.L).keys()].map(j=>`<th style="text-align:center">${j}</th>`).join("")}</tr>`;
+  [0,1].forEach(r=>{h+=`<tr><th>inp[${r}] (row ${"AB"[r]})</th>${[...Array(B.L).keys()].map(j=>cell(r,j,"inp")).join("")}</tr><tr><th>lab[${r}]</th>${[...Array(B.L).keys()].map(j=>cell(r,j,"lab")).join("")}</tr>`;});
+  $("#ftTable").innerHTML=h+"</table>";
+  const ex=r=>{const lab=B.lab[r][t];return lab===-100?(t>=lens[r]-1?`padding or past the end: label −100, no loss`:`prefix position: label −100, no loss`):`the logits here (having read inp[${r}, 0..${t}]) are scored against lab[${r}, ${t}] = <b>${lab}</b> = inp[${r}, ${t+1}]${lab===50257?" (the end token)":""}`;};
+  $("#ftText").innerHTML=`<b>Position ${t}</b>, input token ${B.inp[0][t]} / ${B.inp[1][t]}.<br>row A: ${ex(0)}<br>row B: ${ex(1)}${t===B.L-1?`<br>Position ${B.L-1} is cut off by <code>[:, :-1]</code>: it would have no next token to predict.`:""}`;}
+$("#ft").addEventListener("input",renderFit);
+
+/* ---------- 10 ---------- */
+let scM="whisper-large-v3",scSet="val";
+const LOSS={"whisper-large-v3":{val:[.3039,.2121,.1304,.0798,.0485],s0:[.2999,.2049,.1346,.0864,.0487],s1:[.3140,.2075,.1349,.0805,.0456]},
+ "whisper-hindi-medium":{val:[.2892,.1712,.0919,.0431,.0193],s0:[.2823,.1730,.0937,.0454,.0201],s1:[.2884,.1691,.0905,.0423,.0187]},
+ "whisper-hindi-large-v2":{val:[.2761,.1881,.1115,.0614,.0328],s0:[.2755,.1837,.1156,.0668,.0331],s1:[.2865,.1877,.1137,.0616,.0300]}};
+function renderSched(){const S=DATA.sched[scM][scSet],m={"whisper-large-v3":[4,2],"whisper-hindi-medium":[8,1],"whisper-hindi-large-v2":[4,2]}[scM];
+  const f=s=>s<S.warm?(s+1)/S.warm:Math.max(0,1-(s-S.warm)/Math.max(1,S.steps-S.warm));
+  $("#scS").max=S.opt_steps-1;let s=Math.min(+$("#scS").value,S.opt_steps-1);$("#scV").textContent=s;
+  $("#schedCalc").innerHTML=`ceil(${S.rows} / ${m[0]}) = ${S.batches} batches per epoch · steps = ${S.batches} × 5 // ${m[1]} = <b>${S.steps}</b> · warm = int(0.1 × ${S.steps}) = <b>${S.warm}</b> · optimizer steps actually taken: <b>${S.opt_steps}</b>${S.leftover?` <span class="warnc">(odd batch count: see the box below)</span>`:""}.<br>
+   step ${s}: ${s<S.warm?`warm-up, (${s} + 1) / ${S.warm}`:`decay, 1 − (${s} − ${S.warm}) / (${S.steps} − ${S.warm})`} = ${f(s).toFixed(4)} → lr = <b>${(3e-4*f(s)).toExponential(2)}</b>`;
+  const W=820,Hh=200,L=60,B=28,x=q=>L+(W-L-12)*q/Math.max(1,S.steps),y=v=>10+(Hh-B-10)*(1-v/3.2e-4);
+  let g=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="learning rate per step">`;
+  [0,1e-4,2e-4,3e-4].forEach(v=>{g+=`<line class="grid" x1="${L}" x2="${W-12}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v?v.toExponential(0):"0"}</text>`;});
+  const pts=[];for(let k=0;k<S.opt_steps;k++)pts.push(`${x(k)},${y(3e-4*f(k))}`);g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  [0,S.warm,S.steps].forEach(v=>{g+=`<text x="${x(v)}" y="${Hh-8}" text-anchor="middle">${v}</text>`;});
+  g+=`<line x1="${x(s)}" x2="${x(s)}" y1="10" y2="${Hh-B}" stroke="var(--s2)" stroke-dasharray="4 3"/><circle cx="${x(s)}" cy="${y(3e-4*f(s))}" r="6" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`;
+  $("#schedSvg").innerHTML=g+"</svg>";}
+toggleGroup(".scm",b=>{scM=b.dataset.m;renderSched();});toggleGroup(".scs",b=>{scSet=b.dataset.s;renderSched();});$("#scS").addEventListener("input",renderSched);
+function renderLoss(){let h=`<table class="full"><tr><th>model</th><th>run</th>${[0,1,2,3,4].map(e=>`<th class="n">epoch ${e}</th>`).join("")}</tr>`;
+  MN.forEach((m,i)=>[["val","held-out (719 rows)"],["s0","final, seed 0"],["s1","final, seed 1"]].forEach(([k,l])=>{h+=`<tr><td>${MS[i]}</td><td>${l}</td>${LOSS[m][k].map(v=>`<td class="n">${v.toFixed(4)}</td>`).join("")}</tr>`;}));
+  $("#lossTable").innerHTML=h+"</table>";}
+
+/* ---------- 11 probe ---------- */
+let prX="A",prM=0,prStep=0;
+const PSTEPS=["1 · restore + feas","2 · pieces and starts","3 · S0","4 · nxt, prop, sel","5 · score candidates","6 · extra copies","7 · S_true"];
+function feasOf(e,rec){return rec.letter?[rec.letter,rec.letter+" "+rec.letter,[rec.letter,rec.letter,rec.letter].join(" ")]:DATA.items.filter(x=>!e.clean.includes(x));}
+function gainCell(v,best,truth){const a=Math.min(1,Math.abs(v)/10);return `<td class="gainc" style="background:${v>=0?rgba(C1,0.15+0.7*a):rgba(C2,0.1+0.6*a)};${best?"outline:3px solid var(--ink);outline-offset:-3px;font-weight:700":""}">${truth?"★ ":""}${sg(v)}</td>`;}
+function renderProbe(){$("#prSteps").innerHTML=PSTEPS.map((s,i)=>`<button class="${i===prStep?"on":""}" data-ps="${i}">${s}</button>`).join("")+` <button data-ps="next">next →</button>`;
+  const e=EX(prX),m=MN[prM],rec=e.recs[m],words=e.words,feas=feasOf(e,rec),nG=words.length+1;
+  // where is the truth? insert position of the item in ref relative to base words
+  const tg=(()=>{for(let g=0;g<=words.length;g++){if(insertAt(words,e.item.length===1&&rec.letter?rec.letter:e.item,[g])===e.ref)return g;}return null;})();
+  const titem=rec.letter?e.item:e.item;
+  let o="";
+  if(prStep===0){o=`<div class="code">rec = {"id": ${e.id}, "clean": ...}
+base_text, d_letter = restorer.restore_info(clean)        <span class="c"># ${rec.letter?"→ letter "+rec.letter+": damaged words rebuilt":"→ (clean, None)"}</span>
+${rec.letter?`feas = [d_letter, d_letter + " " + d_letter, " ".join([d_letter] * 3)]`:"feas = [x for x in items if x not in clean]          # the deleted item cannot still be present"}</div>
+   <div class="small">words = base_text.split(): ${words.map(w=>`<span class="wchip hi">${esc(w)}</span>`).join("")}</div>
+   <div class="small" style="margin-top:6px"><b>feas</b> (${feas.length} items): ${feas.map(x=>`<span class="wchip hi">${esc(x)}</span>`).join("")}</div>
+   ${!rec.letter?`<div class="small muted">Removed because they still occur in the clean text (as substrings): ${DATA.items.filter(x=>e.clean.includes(x)).map(H).join(", ")||"none"}.</div>`:""}`;}
+  if(prStep===1){const P=e.pieces_v3;let s=4;const st=P.map(p=>{const v=s;s+=p.length;return v;});st.push(s);
+    o=`<div class="code">pieces = [text_ids(words[0])] + [text_ids(" " + x) for x in words[1:]]
+seq    = prefix + body + [eot]                <span class="c"># ${4+P.reduce((a,p)=>a+p.length,0)+1} tokens</span>
+starts = position of each word's first token; one more for the gap after the last word</div>
+   <table class="full"><tr><th>gap g</th>${st.map((_,g)=>`<th class="n">${g}</th>`).join("")}</tr><tr><td>word after the gap</td>${st.map((_,g)=>`<td class="n hi">${g<words.length?esc(words[g]):"(end)"}</td>`).join("")}</tr>
+   <tr><td>starts[g]</td>${st.map(v=>`<td class="n">${v}</td>`).join("")}</tr><tr><td>tokens in the word</td>${P.map(p=>`<td class="n">${p.length}</td>`).join("")}<td class="n">eot</td></tr></table>
+   <div class="small">An item inserted at gap g would start at token position starts[g]; the model's prediction for that position comes from position starts[g] − 1.</div>`;}
+  if(prStep===2){o=`<div class="code">lp = log_softmax(logits(enc, seq[:-1]))         <span class="c"># ONE teacher-forced pass over the unchanged text</span>
+tl = lp.gather(next token)                         <span class="c"># log-prob of each actual next token</span>
+S0 = tl[len(prefix) − 1:].sum()                     <span class="c"># all text tokens + eot</span></div>
+   <div class="state">rec["S0"] = ${rec.S0}   (log P(unchanged text | audio), in nats)</div>
+   <div class="small">S0 is the bar every candidate must be compared with: a candidate's <b>gain</b> = its score − S0. The same pass also gives <code>nxt</code> and <code>prop</code> for free (next step).</div>`;}
+  if(prStep===3){const W=820,Hh=200,L=50,B=36,nx=rec.nxt.length,bw=(W-L-10)/nx,lo=Math.min(-12,...rec.prop,...rec.nxt.map(v=>v)),hi2=Math.max(5,...rec.prop),y=v=>10+(Hh-B-10)*(hi2-v)/(hi2-lo);
+    let g=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="gap proposals">`;[lo,0,hi2].forEach(v=>{g+=`<line class="grid" x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(0)}</text>`;});
+    rec.prop.forEach((v,gp)=>{const x0=L+gp*bw,on=rec.sel.includes(gp);g+=`<rect x="${x0+bw*0.12}" y="${Math.min(y(v),y(0))}" width="${bw*0.36}" height="${Math.max(1.5,Math.abs(y(v)-y(0)))}" fill="${on?"var(--s2)":"var(--base-2)"}" data-tip="gap ${gp}: prop = ${v}${on?" (selected)":""}"/>
+      <rect x="${x0+bw*0.52}" y="${Math.min(y(rec.nxt[gp]),y(0))}" width="${bw*0.36}" height="${Math.max(1.5,Math.abs(y(rec.nxt[gp])-y(0)))}" fill="var(--s1)" opacity="0.55" data-tip="gap ${gp}: nxt = log P(next clean token) = ${rec.nxt[gp]}"/>
+      <text x="${x0+bw/2}" y="${Hh-20}" text-anchor="middle" style="${on?"fill:var(--s2);font-weight:700":""}">${gp}${gp===tg?"★":""}</text>`;});
+    g+=`<text x="${L}" y="${Hh-4}">gap (★ = where the item really was)</text>`;
+    o=`<div class="code">nxt[g]  = log P(the clean token that really comes next | everything before gap g)
+first(x, g) = log P(first token of item x | everything before gap g)
+prop[g] = max over feas of first(x, g) − nxt[g]       <span class="c"># > 0: the model would rather start an item here</span>
+sel = ${words.length<=8?"all gaps (len(words) ≤ 8)":"the 4 gaps with the highest prop, plus gap 0 and the last gap"}</div>${g}</svg>
+   <div class="legend"><span><i style="background:var(--s2)"></i>prop, selected gap</span><span><i style="background:var(--base-2)"></i>prop, not selected</span><span><i style="background:var(--s1);opacity:.55"></i>nxt</span></div>
+   <div class="state">rec["sel"] = ${JSON.stringify(rec.sel)}</div>
+   <div class="small">${words.length>8?`Row ${prX} has ${words.length} words, so only 4 gaps + gap 0 + the last gap are scored. Many prop values are exactly 0 because the item and the next word share their first token (8485, chapter 6); ties keep gap order, so gaps 0, 2, 3, 4 were taken, and the true gap 0 is always included anyway.`:`Row ${prX} has ${words.length} words (≤ 8), so every gap is scored and prop does not matter.`}${rec.letter?" A positive prop (gaps 4, 7 here for some models) means the model expected a ह-like token there.":""}</div>`;}
+  if(prStep===4){const cand=rec.cand,cols=[...new Set(cand.map(c=>c[1]))].sort((a,b)=>a-b),rowsI=[...new Set(cand.map(c=>c[0]))];const best=cand.reduce((a,c)=>c[2]>a[2]?c:a,cand[0]);
+    const rk=x=>Math.max(...cand.filter(c=>c[0]===x).map(c=>c[2]));rowsI.sort((a,b)=>rk(b)-rk(a));const show=rowsI.slice(0,12);
+    let h=`<table class="tkt" style="font-size:12px"><tr><th>item x \\ gap g</th>${cols.map(g=>`<th style="text-align:center">${g}${g===tg?"★":""}</th>`).join("")}</tr>`;
+    show.forEach(x=>{h+=`<tr><th class="hi" style="font-size:13px">${esc(x)}${x===titem?" ★":""}</th>${cols.map(g=>{const c=cand.find(z=>z[0]===x&&z[1]===g);return c?gainCell(c[2]-rec.S0,c===best,x===titem&&g===tg):`<td class="gainc" style="color:var(--ink-3)" data-tip="not scored: first-token log-prob at this gap ≤ −7 (min_first) and the row has more than 8 words">·</td>`;}).join("")}</tr>`;});
+    o=`<div class="code">cands = [(x, g) for g in sel for x in feas if first(x, g) > −7 or len(words) ≤ 8]     <span class="c"># ${cand.length} pairs</span>
+texts = [insert_at(words, x, [g]) for x, g in cands]
+sc    = score_texts(enc, texts)                     <span class="c"># log P(text | audio) for each, batched</span>
+rec["cand"] = [[x, g, score], ...]</div>
+   <div class="small">Gain = score − S0 for each (item, gap). Top 12 items by their best gain; ★ = the true item and gap; outlined = this model's best.</div>
+   <div style="overflow-x:auto">${h}</table></div>
+   <div class="state">best: ${esc(best[0])} at gap ${best[1]}, score ${best[2]} → gain ${sg(best[2]-rec.S0)}   ·   text: ${esc(insertAt(words,best[0],[best[1]]))}</div>`;}
+  if(prStep===5){const best=rec.cand.reduce((a,c)=>c[2]>a[2]?c:a,rec.cand[0]);
+    o=`<div class="code">bx, bg = best candidate
+extra = [[bg, bg], [bg, bg, bg]] + [[bg, g] for g in sel if g != bg]   <span class="c"># more copies of the same item</span>
+rec["cand2"] = [[bx, gaps, score], ...]</div>
+   <table class="full"><tr><th>gaps</th><th>text</th><th class="n">score</th><th class="n">vs best (${best[2]})</th></tr>${rec.cand2.map(c=>`<tr><td>${JSON.stringify(c[1])}</td><td class="hi">${esc(insertAt(words,c[0],c[1]))}</td><td class="n">${c[2]}</td><td class="n ${c[2]-best[2]>5?"ok":""}">${sg(c[2]-best[2])}</td></tr>`).join("")}</table>
+   <div class="small">Extra copies are accepted by <code>probe_decide</code> only if they beat the best single insertion by more than <code>tau2 = 5</code>. ${rec.cand2.some(c=>c[2]-best[2]>5)?"Here one does.":"None does here."}</div>`;}
+  if(prStep===6){o=`<div class="code">if orig is not None: texts.append(orig)       <span class="c"># validation only: the true original is scored too</span>
+rec["S_true"] = score of the true original</div>
+   <div class="state">S0 = ${rec.S0}   S_true = ${rec.S_true}   → the model ${rec.S_true>rec.S0?"prefers the truth to the unchanged text (+"+(rec.S_true-rec.S0).toFixed(3)+")":"prefers the unchanged text to the truth ("+(rec.S_true-rec.S0).toFixed(3)+")"}</div>
+   <div class="small">S_true never decides anything. Section 9 uses it to ask: how often does the model prefer the true original? (large-v3: 61% of rows). A test row has no orig, so this step is skipped at inference.${rec.S_true!=null&&rec.cand.some(c=>insertAt(words,c[0],[c[1]])===e.ref)?` Note S_true and the matching candidate's score differ slightly (${rec.cand.filter(c=>insertAt(words,c[0],[c[1]])===e.ref).map(c=>c[2])[0]} vs ${rec.S_true}): the same text scored in a different fp16 batch.`:""}</div>`;}
+  $("#prOut").innerHTML=o;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(b){prStep=b.dataset.ps==="next"?(prStep+1)%PSTEPS.length:+b.dataset.ps;renderProbe();}});
+toggleGroup(".prx",b=>{prX=b.dataset.x;renderProbe();});toggleGroup(".prm",b=>{prM=+b.dataset.m;renderProbe();});
+
+/* ---------- 12 decide ---------- */
+let deX="A";
+function probeTrace(rec,words){const base=words.join(" ");const best=rec.cand.reduce((a,c)=>c[2]>a[2]?c:a,rec.cand[0]);const gain=best[2]-rec.S0;
+  if(words.length>8&&gain<=0)return {text:base,why:`${words.length} words &gt; 8 and the best gain ${sg(gain)} ≤ 0 → keep the base text`};
+  let t=insertAt(words,best[0],[best[1]]),bs=best[2],why=`${words.length<=8?`${words.length} words ≤ 8 → always insert the best`:`gain ${sg(gain)} &gt; 0 → insert`}: ${H(best[0])} at gap ${best[1]}`;
+  for(const [x2,gs,s2] of rec.cand2||[]){if(s2-bs>5){why+=`; extra copies at ${JSON.stringify(gs)} beat it by ${sg(s2-bs)} &gt; 5 → taken`;t=insertAt(words,x2,gs);bs=s2;}}return {text:t,why};}
+function hl(ref,hyp){const r=ref.split(" "),h=hyp.split(" ");return h.map((w,i)=>esc(w)).join(" ");}
+function renderDecide(){const e=EX(deX),words=e.words;
+  const singles=MN.map((m,i)=>{const t=probeTrace(e.recs[m],words);return `<tr><td>${MS[i]}</td><td class="small">${t.why}</td><td class="hi">${esc(t.text)}</td><td class="n ${e.single_wer[m]===0?"ok":"no"}">${e.single_wer[m].toFixed(3)}</td></tr>`;}).join("");
+  const T=e.ens_table;
+  $("#decOut").innerHTML=`<div class="small" style="margin-top:6px">truth: ${H(e.ref)}</div>
+   <h3 style="margin-top:10px"><code>probe_decide(rec)</code>, each model alone</h3>
+   <table class="full"><tr><th>model</th><th>branch taken</th><th>text</th><th class="n">row WER</th></tr>${singles}</table>
+   <h3><code>ensemble_decide(recs)</code>: add each candidate's gain across the three models</h3>
+   <table class="full"><tr><th>candidate (item, gap)</th>${MS.map(m=>`<th class="n">${m}</th>`).join("")}<th class="n">sum</th></tr>${T.map((r,i)=>`<tr><td class="hi">${esc(r[0])} at ${r[1]}${insertAt(words,r[0],[r[1]])===e.ref?" ★":""}</td>${r[3].map(v=>`<td class="n ${v>0?"ok":""}">${sg(v)}</td>`).join("")}<td class="n" style="font-weight:${i===0?700:400}">${sg(r[2])}</td></tr>`).join("")}</table>
+   <div class="state">${words.length>8?`${words.length} words &gt; 8: insert only if the summed gain &gt; 0 (tau_long × 3 = 0). `:`${words.length} words ≤ 8: always insert the best sum. `}→ ${esc(e.ens)}   (row WER ${e.ens_wer.toFixed(3)})</div>
+   <div class="small">${{A:"medium alone kept the clean text because its best gain was −1.135. The other two models are confident (+9.58, +0.19), so the sum +8.64 inserts हूं हूं at gap 0: exact.",
+     B:"Both Hindi models prefer two copies (ह ह) before हा, and their sum outweighs large-v3. The truth is one ह there (sum +4.22), so the answer has one extra word: 1 insertion ÷ 8 = 0.125. That equals leaving ह out, which would cost one deletion.",
+     C:"Each model alone picks a different wrong item (ह ह, उम्म, उह). Only अह has a positive sum (+0.29): large-v3 is strongly for it (+5.41) and the other two only mildly against it. Added, the three are right where each alone was wrong."}[deX]}</div>`;}
+toggleGroup(".dex",b=>{deX=b.dataset.x;renderDecide();});
+
+/* ---------- 13 panel ---------- */
+function renderPanel(){const P=DATA.panel;$("#panN").textContent=P.n;$("#prT").textContent=P.prior_total;$("#prList").innerHTML=P.prior.slice(0,8).map(([t,n])=>`${esc(t)} ×${n}`).join(" · ");
+  const D=P.detail;$("#panOut").innerHTML=`<div class="small">Held-out row ${D.id}: truth ${H(D.ref)} (the clean text is empty). <code>empty_guess</code> would write ${H(DATA.restorer.empty_guess)}.</div>
+   <table class="full"><tr><th>filler-only text t</th>${MS.map(m=>`<th class="n">${m}</th>`).join("")}<th class="n">mean</th><th class="n">count</th><th class="n">log prior</th><th class="n">total</th></tr>
+   ${D.rows.map((r,i)=>`<tr><td class="hi">${esc(r[0])}${r[0]===D.ref?" ★":""}</td>${r[1].map(v=>`<td class="n">${f2(v)}</td>`).join("")}<td class="n">${f2(r[2])}</td><td class="n">${r[3]}</td><td class="n">${f2(r[4])}</td><td class="n" style="font-weight:${i===0?700:400}">${f2(r[5])}</td></tr>`).join("")}</table>
+   <div class="small">${H(D.rows[0][0])} wins: it has the best mean score and a common prior. The prior alone would favour ${H("हूं हूं")} (14 rows), and the most common filler by <code>empty_guess</code> is ${H(DATA.restorer.empty_guess)}: both wrong here.</div>`;}
+
+/* ---------- 14 ---------- */
+function renderMerge(){const R=[["whisper-large-v3",-13.814,-13.806,2.88],["whisper-large-v3-s1",-12.126,-12.117,2.88],["whisper-hindi-medium",-23.108,-23.114,1.43],["whisper-hindi-medium-s1",-19.578,-19.612,1.43],["whisper-hindi-large-v2",-13.806,-13.826,2.88],["whisper-hindi-large-v2-s1",-15.163,-15.130,2.88]];
+  $("#mergeTable").innerHTML=R.map(r=>`<tr><td><code>${r[0]}</code></td><td class="n">${f3(r[1])}</td><td class="n">${f3(r[2])}</td><td class="n">${sg(r[2]-r[1])}</td><td class="n">${r[3]} GB</td></tr>`).join("");}
+
+/* ---------- 15 ---------- */
+function barsTable(rows,cols){return `<table class="full"><tr><th>set-up</th><th class="n">per-clip WER</th>${cols.map(c=>`<th class="n">${c}</th>`).join("")}</tr>${rows.map(r=>`<tr style="${r[3]?"font-weight:700":""}"><td>${r[0]}</td><td class="n"><span style="display:inline-block;height:9px;width:${Math.round(r[1]*400)}px;background:${r[3]?"var(--accent)":"var(--base-2)"};border-radius:0 3px 3px 0;margin-right:6px;vertical-align:middle"></span>${r[1].toFixed(4)}</td>${r[2].map(v=>`<td class="n">${v}</td>`).join("")}</tr>`).join("")}</table>`;}
+function renderResults(){$("#res5").innerHTML=barsTable([["unchanged clean text",.2555,[".318",".088",".444","1.000"]],["text-only repair",.2040,[".126",".088",".444",".792"]]],["damaged (31)","longer (110)","short (24)","empty (16)"]);
+  $("#res8").innerHTML=barsTable([["unchanged clean text",.1823,[".282",".104",".444"]],["text-only repair",.1564,[".126",".104",".444"]],["whisper-large-v3",.1158,[".127",".084",".257"]],["whisper-hindi-medium",.1225,[".085",".099",".278"]],["whisper-hindi-large-v2",.1132,[".133",".083",".236"]],["all three, scores added",.0977,[".095",".078",".194"],1]],["damaged (14)","longer (58)","short (12)"]);
+  $("#resAbl").innerHTML=barsTable([["insert only if it beats the unchanged text",.1096,[]],["short rows always insert (rule used)",.1158,[],1],["always insert, any length",.1202,[]],["no extra copies",.1191,[]],["extra copies when they gain more than 1",.1162,[]]],[]);
+  const S=[["हम्म",17,.71],["हां",9,.67],["हूं हूं",9,.78],["अह",9,.56],["उह",6,.67],["अ अ",5,.40],["उम्म",3,1],["अम्म",3,0],["all",74,.61]];
+  $("#res9").innerHTML=`<table class="full"><tr><th>deleted item</th><th class="n">rows</th><th>share where S_true &gt; S0</th></tr>${S.map(r=>`<tr><td class="hi">${r[0]}</td><td class="n">${r[1]}</td><td><span style="display:inline-block;height:10px;width:${Math.round(r[2]*300)}px;background:var(--s1);border-radius:0 3px 3px 0;vertical-align:middle"></span> ${r[2].toFixed(2)}</td></tr>`).join("")}</table><p class="small muted">Rows with damaged words are left out (they are compared on the rebuilt base text). Clear backchannels (हूं हूं, हम्म) are recognised well; short hesitation vowels are confused with each other.</p>`;}
+
+/* ---------- 16 ---------- */
+function renderKnown(){const K=DATA.known;$("#koN").textContent=`${K.n} (${K.kinds.train} from the training file, ${K.kinds.pair} from pairs)`;
+  const t=K.ex_train;if(t){const d=DATA.items.find(x=>t[2].includes(x)&&!t[1].includes(x)&&hostClean(t[2],x)===t[1]);
+    $("#koTrain").innerHTML=`<div class="small" style="margin-top:6px">test row ${t[0]}, clean:</div><div class="hi">${esc(t[1])}</div><div class="small">training transcript:</div><div class="hi">${markDeleted(t[2],d)}</div><div class="state">host_clean(train text, ${esc(JSON.stringify(d))}) == clean → ${hostClean(t[2],d)===t[1]?"True ✓":"False"}</div>`;}
+  const p=K.ex_pair;if(p){const it=p.how.match(/items (\S+) and (\S+) deleted/);
+    $("#koPair").innerHTML=`<div class="small" style="margin-top:6px">test rows ${p.a} and ${p.b} (${esc(p.how)}). The start of row ${p.a} and the middle of row ${p.b}:</div>
+     <div class="hi small">a: ${esc(p.ca.split(" ").slice(0,4).join(" "))} … ${esc(p.ca.split(" ").slice(-12,-6).join(" "))} …</div><div class="hi small">b: ${esc(p.cb.split(" ").slice(0,4).join(" "))} … ${esc(p.cb.split(" ").slice(-13,-6).join(" "))} …</div>
+     <div class="small">Row a still shows ${H("उह")} at the start (row b lost it); row b still shows ${H("अह")} in the middle (row a lost it). Rebuilt original:</div><div class="hi small">${esc(p.orig.split(" ").slice(0,4).join(" "))} … ${esc(p.orig.split(" ").slice(-13,-6).join(" "))} …</div>
+     <div class="state">host_clean(orig, "अह") == a → ${hostClean(p.orig,"अह")===p.ca?"True ✓":"False"}   host_clean(orig, "उह") == b → ${hostClean(p.orig,"उह")===p.cb?"True ✓":"False"}</div>`;}
+  const w=EX("A").words.slice(0,3);$("#iaOut").innerHTML=`words = ${esc(JSON.stringify(w))}\ninsert_at(words, "हूं हूं", [0])    = ${esc(insertAt(w,"हूं हूं",[0]))}\ninsert_at(words, "हम्म", [1, 3]) = ${esc(insertAt(w,"हम्म",[1,3]))}`;
+  $("#irOut").innerHTML=["हम्म हम्म हम्म","हूं हूं हूं हूं","ह ह ह","हम्म जी"].map(s=>`is_item_run(${esc(JSON.stringify(s.split(" ")))}) = ${esc(JSON.stringify(isItemRun(s.split(" "),DATA.items)))}`).join("\n");}
+
+/* ---------- 17 ---------- */
+const QA=[["Why does train.csv need a simulated clean side at all?","It only has the verbatim transcript. The held-out task must look like the test task, so each held-out row gets one listed item deleted everywhere with host_clean, the rule the test file shows (same shares of empty and damaged rows: 0.092/0.071 simulated vs 0.100/0.070 in test)."],
+ ["What does token_candidates return for 'हूं हूं प्लानिंग …'?","['हूं हूं']: strip_punct each token, slide each item's word sequence along them; only हूं हूं matches as whole tokens (at position 0)."],
+ ["Why group folds by transcript?","Some utterances occur twice (801 distinct of 900). Identical long transcripts share a group and a fold, so a model never trains on the very text it is scored on."],
+ ["What is −100 in fit()?","The ignore index of cross_entropy. The prefix positions, padding and the unused last column get −100, so the loss covers only the transcript tokens and the final <|endoftext|>."],
+ ["Why inp[:, :-1] and lab[:, :-1]?","Position t's logits predict the token at t + 1; lab already holds that next token at position t (it was written shifted left by one). The last position has nothing after it, so it is dropped from both."],
+ ["Why cache the encoder?","It is frozen, so its 1,500 × d output per clip never changes. Computing it once (about 4 minutes) instead of every epoch and for every candidate text is what makes training and scoring fit in one session."],
+ ["How many optimizer steps for large-v3 on 719 rows?","ceil(719/4) = 180 batches × 5 epochs = 900, // accum 2 = 450 steps; warm-up int(0.1 × 450) = 45."],
+ ["What is S0, and what is a gain?","S0 = log P(unchanged text | audio), from one teacher-forced pass. A candidate's gain = its score − S0: positive means the model prefers the text with the item put back."],
+ ["Why restrict feas?","The deleted item is gone everywhere, so any item still present in the clean text (as a substring) cannot be the deleted one. For a damaged-letter row only that letter (1 to 3 copies) is possible."],
+ ["Why always insert on rows of ≤ 8 words?","The gap is easy to find there, a missing item always costs a word, and a wrong item of the same length at the right place costs the same as leaving it out. Chosen on 418 held-out rows over five folds."],
+ ["How does the ensemble decide?","Add each candidate's gain over the three models (only candidates all three scored); take the best; on long rows only if the sum is positive. Row C: each model alone was wrong, the sum picked अह, the truth."],
+ ["What happens to empty rows?","No gap exists, so a panel of 184 filler-only texts is scored; the pick maximises mean score + log frequency prior. 0.762 vs 0.792 for always writing हम्म on 16 held-out rows."],
+ ["Why merge the adapter, and how do you know it worked?","inference loads plain Whisper weights (W' = W + 2·B·A folded in, then fp16). The before/after score of one row differs by at most 0.034 nats, which is fp16 rounding."]];
+function renderQA(){$("#qaList").innerHTML=QA.map(q=>`<details class="qa"><summary>${esc(q[0])}</summary><div>${esc(q[1])}</div></details>`).join("");}
+$("#say60").addEventListener("click",e=>e.currentTarget.classList.toggle("blur"));
+
+/* ---------- boot ---------- */
+function renderAll(){refreshColors();renderCards();renderNorm();renderItems();renderTC();renderHC();renderFolds();renderDP();renderRestorer();renderRI();renderSF();renderTokens();renderEnc();renderFit();renderSched();renderLoss();renderProbe();renderDecide();renderPanel();renderMerge();renderResults();renderKnown();renderQA();
+  $("#simNote").innerHTML=EXK.map(k=>`row ${k}: cands = ${H(JSON.stringify(EX(k).sim.cands))} → ${H(EX(k).sim.chosen)}`).join(" · ");}
+initHC();renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderAll);
+</script>
+<a href="../" aria-label="All course pages" style="position:fixed;right:14px;bottom:10px;z-index:9999;padding:6px 11px;border-radius:8px;background:#0a7069;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← All pages</a>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside one Whisper decoder layer</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --surface-2:#f6f7f9; --surface-3:#eceef2; --line:#dcdfe5;
+  --ink:#191919; --ink-2:#555b66; --ink-3:#8a909b;
+  --accent:#257de0; --accent-soft:#e7f1fd;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --base-1:#c9ced6; --base-2:#9aa1ad;
+  --good:#0a7d2c; --good-soft:#e6f4ea; --warn:#9a5b00; --warn-soft:#fdf2e0; --bad:#c02f30; --bad-soft:#fbe9e9;
+  --hi-font:"Nirmala UI","Noto Sans Devanagari","Mangal",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --surface:#191919; --surface-2:#222326; --surface-3:#2c2e33; --line:#3a3d44;
+    --ink:#efefef; --ink-2:#b4b8c0; --ink-3:#8a909b;
+    --accent:#338ced; --accent-soft:#1d2a3a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --base-1:#4a4e57; --base-2:#6d727d;
+    --good:#4cc46e; --good-soft:#1c2b20; --warn:#e3a33a; --warn-soft:#2e2615; --bad:#eb6263; --bad-soft:#331d1d;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,"Nirmala UI",sans-serif}
+.hi{font-family:var(--hi-font)}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1280px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line);font-size:14px}
+nav.toc b{display:block;margin-bottom:8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 8px;border-radius:6px;line-height:1.35}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.toc a.back{color:var(--accent);margin-bottom:10px}
+main{padding:0 40px 120px;max-width:980px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}main{padding:0 16px 80px}}
+.modelbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.modelbar .muted{margin-left:6px}
+h1{font-size:32px;line-height:1.2;margin:18px 0 6px}
+h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+h3{font-size:17px;margin:22px 0 6px}
+section{padding:34px 0 30px;border-bottom:1px solid var(--line)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.lede{font-size:17px;color:var(--ink-2);margin:6px 0 14px}
+.one{background:var(--accent-soft);border-left:4px solid var(--accent);padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0}
+.one b:first-child{color:var(--accent)}
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.chip{display:inline-block;font-size:12px;line-height:1.4;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.src::before{content:"Source: ";color:var(--ink-3)}
+.chip.ill{border-color:var(--warn);color:var(--warn)}
+.chip.toy{border-color:var(--warn);color:var(--warn)}
+details.check{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details.check summary{cursor:pointer;font-weight:600}
+details.check summary::before{content:"Check yourself: ";color:var(--accent)}
+details.check div{margin-top:8px;color:var(--ink-2)}
+button{font:inherit;font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{background:var(--surface-2)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+label.ctl{font-size:14px;color:var(--ink-2);margin-right:10px;white-space:nowrap}
+input[type=range]{vertical-align:middle}
+input[type=text]{font:14px Consolas,monospace;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+select{font:inherit;font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.muted{color:var(--ink-2)} .small{font-size:13.5px}
+.out{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+table{border-collapse:collapse;font-size:14px;margin:6px 0}
+table.full{width:100%}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-2);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.mx{border-collapse:separate;border-spacing:2px;font-size:12.5px;font-variant-numeric:tabular-nums;margin:4px 6px 4px 0}
+table.mx td{border:none;padding:3px 5px;text-align:right;border-radius:4px;min-width:44px}
+table.mx th{border:none;padding:2px 5px;font-weight:500;font-size:12px;color:var(--ink-3);text-align:center}
+table.mx th.rl{text-align:right;font-family:var(--hi-font);font-size:13px;color:var(--ink-2);white-space:nowrap}
+table.mx caption{caption-side:top;font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:left;padding-bottom:2px}
+table.mx tr[data-row]{cursor:pointer}
+table.mx tr.sel th.rl{color:var(--accent);font-weight:700}
+table.mx tr.sel td{outline:2px solid var(--accent);outline-offset:-1px}
+table.mx td.msk{color:var(--ink-3)}
+.mxrow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 14px}
+.op{font-size:20px;color:var(--ink-3);align-self:center}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.steps button{font-size:13px}
+.tokchip{display:inline-block;padding:3px 8px;margin:3px 2px;border-radius:6px;background:var(--surface-3);font-family:var(--hi-font);font-size:15px;cursor:pointer;border:1px solid transparent}
+.tokchip.sp{font-family:Consolas,monospace;font-size:12px;color:var(--ink-2)}
+.tokchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.tokchip small{display:block;font:11px "Segoe UI",sans-serif;color:var(--ink-3);text-align:center}
+.strip{display:flex;gap:2px;margin:3px 0}
+.strip i{width:22px;height:18px;border-radius:3px;display:inline-block}
+.barrow{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:13px}
+.barrow .lab{width:120px;text-align:right;color:var(--ink-2);font-family:var(--hi-font)}
+.barrow .bar{height:14px;border-radius:0 4px 4px 0;background:var(--s1)}
+.barrow .val{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--surface);font-size:13px;padding:7px 10px;border-radius:6px;max-width:330px;display:none;line-height:1.45}
+svg text{fill:var(--ink-2);font-size:12.5px}
+svg .lbl{fill:var(--ink);font-size:13.5px;font-weight:600}
+svg .val{fill:var(--ink);font-size:12px}
+svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+svg [data-go]{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.match{color:var(--good);font-weight:600}.nomatch{color:var(--ink-3)}
+.warnc{color:var(--warn)}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--ink-2)}
+.mono{font-family:Consolas,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <a class="back" href="index.html#lora">← NPPE-2 explained</a>
+  <b>Inside the decoder</b>
+  <a href="#map">1. The map</a>
+  <a href="#embed">2. Tokens become vectors</a>
+  <a href="#selfattn">3. Self-attention, step by step</a>
+  <a href="#mask">4. The mask and teacher forcing</a>
+  <a href="#cross">5. Cross-attention</a>
+  <a href="#ffn">6. Feed-forward network</a>
+  <a href="#norm">7. Residuals and LayerNorm</a>
+  <a href="#shapes">8. Real sizes</a>
+  <a href="#lora">9. Where LoRA plugs in</a>
+  <a href="#loratrain">10. Watch LoRA learn</a>
+  <a href="#merge">11. Adapter vs merged</a>
+  <a href="#score">12. From the last layer to a score</a>
+  <a href="#recap">13. Recap and glossary</a>
+</nav>
+<main>
+<div class="modelbar">
+  <b>Model:</b>
+  <button class="mbtn on" data-m="lv3">whisper-large-v3</button>
+  <button class="mbtn" data-m="lv2">whisper-hindi-large-v2</button>
+  <button class="mbtn" data-m="med">whisper-hindi-medium</button>
+  <span class="muted small" id="mbInfo"></span>
+</div>
+
+<section id="top" style="border-bottom:none;padding-bottom:0">
+  <div class="kicker">Companion to "NPPE-2 explained", chapter 8</div>
+  <h1>Inside one Whisper decoder layer</h1>
+  <p class="lede">What attention, cross-attention and the feed-forward network actually compute, and where the LoRA pieces sit.
+  Every demo below runs real arithmetic. Small "toy" matrices stand in for the real 1,280-wide ones: the operations are
+  exactly the same, only smaller. Pick a model at the top; all real sizes update.</p>
+  <p class="small muted">Labels: <span class="chip toy">toy numbers</span> = small random matrices, exact maths.
+  <span class="chip ill">illustrative</span> = made-up values to show an idea. Everything else is the real model or your own run.</p>
+</section>
+
+<!-- ======================================================== 1 MAP -->
+<section id="map">
+  <div class="kicker">1</div>
+  <h2>The map: one decoder layer</h2>
+  <p>The decoder is a stack of identical layers (<span id="mapL">32</span> for this model), each with its own weights. One layer has three
+  sub-layers: <b>self-attention</b> (the text looks at itself), <b>cross-attention</b> (the text looks at the audio) and a
+  <b>feed-forward network</b> (each token "thinks" on its own). Hover any box for its shape; click to jump to its chapter.</p>
+  <label class="ctl"><input type="checkbox" id="mapLora" checked> Colour what LoRA trains</label>
+  <div class="legend"><span><i style="background:var(--good)"></i>has a LoRA adapter (trained)</span><span><i style="background:var(--base-2)"></i>frozen</span><span><i style="background:var(--accent)"></i>encoder output (cached, frozen)</span></div>
+  <div id="mapSvg"></div>
+  <p class="small muted">Whisper is "pre-LN": each sub-layer first normalises its input, then adds its result back onto the stream:
+  x ← x + sublayer(LayerNorm(x)). The output projection <code>proj_out</code> shares its weights with the token embedding table.</p>
+  <span class="chip src">lecture-1 p12 (Transformer)</span><span class="chip src">lecture-3 p29–31 (masked and cross-attention), p35, p39</span><span class="chip src">training notebook cell 19 (<code>load_member</code>)</span>
+</section>
+
+<!-- ======================================================== 2 EMBED -->
+<section id="embed">
+  <div class="kicker">2</div>
+  <h2>Tokens become vectors</h2>
+  <p>The decoder never sees letters. The text is cut into <b>tokens</b>, and each token id picks one row of a big table, the
+  <b>token embedding</b> (<span class="em-vocab"></span> rows × <span class="em-d"></span> numbers). A second table adds the token's
+  <b>position</b> (448 rows: the decoder can handle at most 448 tokens). Their sum is the vector that enters layer 1.</p>
+  <p>Every sequence you score starts with the same 4-token prefix, the one your <code>Scorer</code> builds:
+  "start, Hindi, transcribe, no timestamps". Click a token:</p>
+  <div id="emChips"></div>
+  <div class="card" id="emOut"></div>
+  <p class="small muted">Real Whisper uses a byte-level BPE tokenizer, so one Hindi word is often split into 2 to 4 tokens.
+  Here each word is drawn as one token to keep the picture small.</p>
+  <span class="chip src">training notebook cell 19 (<code>self.prefix</code>)</span><span class="chip src">lecture-2 (BPE)</span>
+  <details class="check"><summary>Why does the end token <code>&lt;|endoftext|&gt;</code> appear in the score but never as an input?</summary>
+  <div>Inputs are the sequence without its last token; labels are the sequence shifted by one. The end token is the last label: the model
+  is asked "is the text finished here?". A candidate with a wrong extra filler at the end makes that answer less likely, so it lowers the score.</div></details>
+</section>
+
+<!-- ======================================================== 3 SELF-ATTN -->
+<section id="selfattn">
+  <div class="kicker">3</div>
+  <h2>Self-attention, step by step</h2>
+  <p>Self-attention lets every token collect information from the tokens before it. Each token makes three vectors with three learned matrices:</p>
+  <div class="grid3">
+    <div class="card"><b>Query q</b> (<code>q_proj</code>)<br><span class="small">"What am I looking for?"</span></div>
+    <div class="card"><b>Key k</b> (<code>k_proj</code>)<br><span class="small">"What do I contain?" Compared against queries.</span></div>
+    <div class="card"><b>Value v</b> (<code>v_proj</code>)<br><span class="small">"What do I hand over if you pick me?"</span></div>
+  </div>
+  <div class="one"><b>Attention(Q, K, V) = softmax(Q·Kᵀ / √d<sub>head</sub> + mask) · V</b>, then <code>out_proj</code> mixes the heads back together.</div>
+  <p>Below, 5 tokens with 4-number vectors (the real ones have <span class="em-d"></span> numbers and <span class="em-H"></span> heads of 64).
+  Walk through the steps, click a token row to see its own arithmetic, and try the switches. <span class="chip toy">toy numbers</span></p>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <label class="ctl">Heads</label><button class="sah on" data-h="1">1 head (d<sub>head</sub> 4)</button><button class="sah" data-h="2">2 heads (d<sub>head</sub> 2)</button>
+      <label class="ctl" style="margin-left:10px"><input type="checkbox" id="saMask" checked> causal mask</label>
+      <label class="ctl"><input type="checkbox" id="saScale" checked> divide by √d<sub>head</sub></label>
+      <button id="saNew">new random weights</button>
+    </div>
+    <div class="steps" id="saSteps"></div>
+    <div id="saText" class="small"></div>
+    <div id="saBody" style="overflow-x:auto"></div>
+  </div>
+  <h3>Zoom: one query token</h3>
+  <div class="card"><div id="saHeadSel" style="margin-bottom:6px"></div><div id="saZoom" style="overflow-x:auto"></div></div>
+  <ul class="small">
+    <li><b>Why divide by √d<sub>head</sub>?</b> A dot product of long vectors grows with their length. Without the division the softmax becomes nearly one-hot
+    and its gradients vanish. Untick the box and watch the weights sharpen. In the real model d<sub>head</sub> = 64, so scores are divided by 8.</li>
+    <li><b>Why several heads?</b> Each head has its own slice of q, k and v, so one head can track "the previous word" while another tracks
+    "a word like this one". <code>out_proj</code> then mixes the heads' outputs.</li>
+    <li><b>In the real model</b> all heads share one <code>q_proj</code> (d × d) whose output is cut into heads: that is why LoRA on
+    <code>q_proj</code> touches every head at once.</li>
+  </ul>
+  <span class="chip src">lecture-3 p29–31</span><span class="chip src">lecture-1 p12</span>
+  <details class="check"><summary>A row of the attention weights is [0.70, 0.30, 0, 0, 0]. Which token is this, and what does its output contain?</summary>
+  <div>Only positions 0 and 1 have weight and the rest are masked, so it is token 1 (it may look at itself and token 0). Its output is
+  0.70 · v₀ + 0.30 · v₁: mostly token 0's value, some of its own.</div></details>
+</section>
+
+<!-- ======================================================== 4 MASK -->
+<section id="mask">
+  <div class="kicker">4</div>
+  <h2>The mask, and scoring every token in one pass</h2>
+  <p>The decoder predicts the <b>next</b> token at every position. Feed the whole candidate at once, and position <i>t</i> must not peek at
+  token <i>t</i>+1, the very answer it is asked to predict. The <b>causal mask</b> blocks every "future" cell. This is what makes
+  <b>teacher forcing</b> possible: one forward pass gives the probability of every token of the candidate, in training and in scoring.</p>
+  <div class="card">
+    <label class="ctl"><input type="checkbox" id="tfMask" checked> causal mask on</label>
+    <span class="small muted">Hover a row: blue cells are what that position can read.</span>
+    <div class="grid2" style="margin-top:8px">
+      <div id="tfGrid" style="overflow-x:auto"></div>
+      <div id="tfTable"></div>
+    </div>
+    <div id="tfNote" class="small" style="margin-top:6px"></div>
+  </div>
+  <p>The label row is exactly your training code: <code>lab[i, len(prefix)-1 : len(q)-1] = q[len(prefix):]</code>, −100 elsewhere.
+  So the prefix is never trained or scored; the candidate's tokens and the end token are. The score sums the same positions.</p>
+  <span class="chip src">training notebook cell 19 (<code>fit</code>, <code>score_texts</code>)</span><span class="chip src">course: −100 labels (pretraining-gpt cell 50, week-7 collator)</span>
+  <details class="check"><summary>Why does the scorer feed <code>inp[:, :-1]</code> and compare with <code>inp[:, 1:]</code>?</summary>
+  <div>Position t's output predicts token t+1. Dropping the last input and the first label lines them up: logits[t] is compared with token t+1.
+  Hugging Face does this shift inside the model when you pass <code>labels</code>; your code does it by hand.</div></details>
+</section>
+
+<!-- ======================================================== 5 CROSS -->
+<section id="cross">
+  <div class="kicker">5</div>
+  <h2>Cross-attention: the text listens to the audio</h2>
+  <p>Same formula, different inputs. The <b>queries</b> come from the text (through <code>encoder_attn.q_proj</code>); the <b>keys and values</b>
+  come from the encoder's 1,500 vectors (through <code>encoder_attn.k_proj</code> and <code>v_proj</code>). Every text token can look at the
+  <b>whole</b> audio window: there is no causal mask here.</p>
+  <div class="grid3">
+    <div class="card"><b>Q</b>: text, T × <span class="em-d"></span></div>
+    <div class="card"><b>K, V</b>: audio, 1,500 × <span class="em-d"></span></div>
+    <div class="card"><b>Scores</b>: T × 1,500 per head (<span class="em-H"></span> heads)</div>
+  </div>
+  <p>Click a word to see where it "listens". <span class="chip ill">illustrative attention pattern</span> The pattern is invented (each word
+  focuses near the moment it is spoken, plus a share on the padding); the softmax and renormalisation are exact.</p>
+  <div class="card">
+    <div id="crChips"></div>
+    <div style="margin:8px 0">
+      <label class="ctl">Clip length <b id="crLenV">4.0</b> s <input type="range" id="crLen" min="1" max="15" step="0.5" value="4"></label>
+      <label class="ctl">How much this head likes padding (logit <b id="crPadV">−0.50</b>) <input type="range" id="crPad" min="-3" max="2" step="0.25" value="-0.5"></label>
+      <label class="ctl"><input type="checkbox" id="crCut"> keep only the first 750 frames (15 s)</label>
+    </div>
+    <div id="crSvg"></div>
+    <div id="crOut" class="small"></div>
+  </div>
+  <ul class="small">
+    <li><b>Why caching works:</b> the encoder output is the same for every candidate and every epoch, so it is computed once. But the
+    cross-attention <code>k_proj</code> and <code>v_proj</code> carry LoRA adapters, so the decoder learns new ways to <i>read</i> that fixed output.
+    That is why you cache the encoder output, not the keys and values.</li>
+    <li><b>Your 750-frame test:</b> tick the box. The padding frames after 15 s vanish, the softmax spreads their weight over what is left,
+    and the mix the decoder receives changes. The pre-trained decoder had never seen that, which is why the starting loss jumped from 0.3 to 6.6.</li>
+  </ul>
+  <span class="chip src">lecture-3 p29–31 (cross-attention)</span><span class="chip src">author run notes</span>
+  <details class="check"><summary>Why can cross-attention look at the whole audio when self-attention must be masked?</summary>
+  <div>The audio is an input, fully known before any text is written, so reading all of it is not cheating. The text is the thing being predicted,
+  so a position must not read the tokens it is asked to predict.</div></details>
+</section>
+
+<!-- ======================================================== 6 FFN -->
+<section id="ffn">
+  <div class="kicker">6</div>
+  <h2>The feed-forward network: each token thinks alone</h2>
+  <p>After the two attentions, every token's vector goes through the same small two-layer network, <b>separately</b>:</p>
+  <div class="one"><b>FFN(x) = fc2( GELU( fc1(x) ) )</b>: <code>fc1</code> widens <span class="em-d"></span> → <span class="em-ffn"></span> numbers,
+  GELU switches "neurons" on or off, <code>fc2</code> squeezes back to <span class="em-d"></span>.</div>
+  <p>Attention <b>moves</b> information between tokens; the FFN <b>processes</b> what each token has gathered. It holds half of a decoder layer's
+  weights (the two attentions hold the other half) and two thirds of an encoder layer's. Move the input sliders: <span class="chip toy">toy numbers: 4 → 16 → 4</span></p>
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <div id="ffnSliders"></div>
+        <div style="margin-top:8px"><label class="ctl">Activation</label><button class="ffnact on" data-a="gelu">GELU (Whisper)</button> <button class="ffnact" data-a="relu">ReLU</button></div>
+        <div id="ffnCurve"></div>
+      </div>
+      <div><div id="ffnBars"></div></div>
+    </div>
+  </div>
+  <ul class="small">
+    <li><b>GELU vs ReLU:</b> ReLU cuts every negative value to exactly 0. GELU is smooth: small negatives leak through slightly, which gives gradients everywhere.</li>
+    <li><b>Same weights for every token:</b> the FFN for "हम्म" and for "देखा" is the same matrix pair. That is why it is called position-wise.</li>
+    <li><b>LoRA here:</b> <code>fc1</code> and <code>fc2</code> each get an adapter, so the model can adjust what each token's vector turns into.</li>
+  </ul>
+  <span class="chip src">lecture-3 p39 (FFN)</span>
+  <details class="check"><summary>For whisper-large-v3, how many weights are in fc1 and fc2 together (with biases)?</summary>
+  <div>fc1: 1280 × 5120 + 5120 = 6,558,720. fc2: 5120 × 1280 + 1280 = 6,554,880. Together 13,113,600, half of a decoder layer's 26.2M.
+  (The two attentions are the other half: 2 × 6,557,440.)</div></details>
+</section>
+
+<!-- ======================================================== 7 NORM -->
+<section id="norm">
+  <div class="kicker">7</div>
+  <h2>Residuals and LayerNorm: the stream that carries everything</h2>
+  <p>Think of each token's vector as a <b>stream</b> flowing up through the layers. A sub-layer never replaces the stream; it <b>adds</b> a
+  correction: x ← x + sublayer(LayerNorm(x)). That "+ x" is the <b>residual connection</b>. Gradients flow straight down it, so 32 layers still train.</p>
+  <div class="card">
+    <b>LayerNorm, live.</b> <span class="small muted">It rescales one token's vector to mean 0 and spread 1, then applies a learned scale γ and shift β (here 1 and 0).</span>
+    <div class="grid2" style="margin-top:8px"><div id="lnSliders"></div><div id="lnOut"></div></div>
+  </div>
+  <div class="one"><b>Why LoRA starts harmless.</b> With B = 0, every LoRA correction is exactly zero, so each sub-layer adds exactly what the original Whisper
+  added. At step 0 your fine-tuned model <i>is</i> Whisper; training then nudges the stream a little at a time. LayerNorm weights are frozen in your run (they are not in the regex).</div>
+  <details class="check"><summary>What would happen at step 0 if B started random instead of zero?</summary>
+  <div>Every adapted matrix would add a random correction, so the model would start as a damaged Whisper with a high loss. Starting B at zero means
+  training begins from the working model and only moves away when the gradient says so.</div></details>
+</section>
+
+<!-- ======================================================== 8 SHAPES -->
+<section id="shapes">
+  <div class="kicker">8</div>
+  <h2>Real sizes, for the model you picked</h2>
+  <p>Drag the number of tokens in a candidate and follow the tensor shapes through the decoder.</p>
+  <div class="card">
+    <label class="ctl">Tokens in the sequence T = <b id="shTv">20</b> <input type="range" id="shT" min="5" max="120" value="20"></label>
+    <div id="shFlow"></div>
+  </div>
+  <h3>Where the weights are</h3>
+  <div id="shParams"></div>
+  <span class="chip src">lecture-3 p40–43 (parameter counting, GPT-1)</span>
+  <details class="check"><summary>Self-attention <code>k_proj</code> has no bias in Whisper, but <code>q_proj</code> and <code>v_proj</code> do. Why does a key need no bias?</summary>
+  <div>A bias on the keys adds the same number q·b to every score of a query. Softmax ignores a constant added to all its inputs, so that bias could never
+  change the attention weights; Whisper leaves it out.</div></details>
+</section>
+
+<!-- ======================================================== 9 LORA WHERE -->
+<section id="lora">
+  <div class="kicker">9</div>
+  <h2>Where LoRA plugs in</h2>
+  <p>A LoRA adapter sits <b>beside</b> one weight matrix. The input goes through the frozen W as usual, and also through the thin pair A, B; the two results are added:</p>
+  <div class="one"><b>h = W·x + (α / r) · B·(A·x)</b>. A is r × d<sub>in</sub>, B is d<sub>out</sub> × r. Your run: r = 32, α = 64, so α / r = 2. Dropout 0.05 is applied to x on the A path only, during training.</div>
+  <div class="card">
+    <label class="ctl">Rank r</label><select id="loR"><option>8</option><option>16</option><option selected>32</option><option>64</option></select>
+    <div id="loTable" style="overflow-x:auto"></div>
+  </div>
+  <h3>The regular expression that picks the matrices</h3>
+  <p>PEFT checks every module name against <code>target_modules</code>; a string is treated as a regular expression that must match the <b>whole</b> name.
+  Edit it, or try the presets, and see which modules would get an adapter:</p>
+  <div class="card">
+    <div style="margin-bottom:6px"><button class="rxp" data-p="ours">yours</button> <button class="rxp" data-p="course">course style: q_proj, v_proj</button>
+      <button class="rxp" data-p="dattn">decoder attention only</button> <button class="rxp" data-p="cross">cross-attention only</button></div>
+    <input type="text" id="rx" spellcheck="false">
+    <div id="rxOut" style="margin-top:8px"></div>
+  </div>
+  <span class="chip src">training notebook cell 19 (<code>LoraConfig</code>)</span><span class="chip src">Week 4 LoRA notebooks (r 16, α 32, q_proj and v_proj)</span>
+  <details class="check"><summary>The Week 4 notebooks used <code>target_modules=["q_proj","v_proj"]</code>. What would that do on Whisper?</summary>
+  <div>A list matches any module whose name <i>ends</i> with those words, so it would adapt q and v in the encoder, in decoder self-attention and in
+  cross-attention, and none of the FFNs or k/out projections. Try the "course style" preset to see it.</div></details>
+</section>
+
+<!-- ======================================================== 10 LORA TRAIN -->
+<section id="loratrain">
+  <div class="kicker">10</div>
+  <h2>Watch LoRA learn</h2>
+  <p>Here a 6 × 6 frozen matrix W must learn a change ΔW*. LoRA can only express ΔW = (α/r)·B·A, a matrix of rank at most r. Press play and watch
+  gradient descent fit it. <span class="chip toy">toy numbers, real gradient descent</span></p>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <label class="ctl">Rank r</label><button class="ltr" data-r="1">1</button><button class="ltr on" data-r="2">2</button><button class="ltr" data-r="3">3</button><button class="ltr" data-r="6">6</button>
+      <button id="ltPlay">▶ play</button><button id="ltStep">+1 step</button><button id="ltReset">reset</button>
+      <span class="small muted" id="ltInfo"></span>
+    </div>
+    <div class="mxrow" id="ltMats" style="margin-top:8px;overflow-x:auto"></div>
+    <div id="ltLoss"></div>
+    <div id="ltNote" class="small"></div>
+  </div>
+  <ul class="small">
+    <li><b>Step 0:</b> B = 0, so ΔW = 0 and the gradient for A is (α/r)·Bᵀ·G = 0. Only B moves on the first step; after that both learn.</li>
+    <li><b>The rank limit:</b> the target here is built from three independent directions of strength 1.2, 0.8 and 0.5. Rank r can copy only the r strongest,
+    so the loss stops at 0.445 (r = 1), 0.125 (r = 2) or 0 (r ≥ 3).
+    Real fine-tuning changes turn out to be close to low-rank, which is why r = 32 out of 1,280 is enough.</li>
+  </ul>
+  <details class="check"><summary>Why not start both A and B at zero?</summary>
+  <div>Then both gradients would be zero (each depends on the other matrix), and nothing would ever move. A starts random and B starts at zero:
+  the output is unchanged at step 0, yet B gets a gradient straight away.</div></details>
+</section>
+
+<!-- ======================================================== 11 MERGE -->
+<section id="merge">
+  <div class="kicker">11</div>
+  <h2>Adapter vs merged: the same maths, stored two ways</h2>
+  <p>Because W·x + s·B·(A·x) = (W + s·B·A)·x, you can fold the adapter into the weights once. Both give the same output; they differ in what you store
+  and how you run it. <span class="chip toy">toy numbers</span></p>
+  <div class="card">
+    <label class="ctl"><input type="checkbox" id="mgHalf"> store the merged W′ in fp16 (as your merged models are)</label>
+    <button id="mgNew">new x</button>
+    <div class="mxrow" id="mgMats" style="margin-top:8px;overflow-x:auto"></div>
+    <div id="mgOut" class="small"></div>
+  </div>
+  <table class="full">
+    <tr><th></th><th>Adapter (unmerged): your three-model hand-in</th><th>Merged: your six-model set</th></tr>
+    <tr><td>What is saved</td><td>only A and B for the 10 matrices × layers: 130 MB (large), 78 MB (medium), fp32</td><td>the whole model with W′ = W + 2·B·A: 2.88 GB / 1.43 GB, fp16</td></tr>
+    <tr><td>To use it</td><td>download the base from the Hub, attach the adapter</td><td>load it like any Whisper</td></tr>
+    <tr><td>Extra compute</td><td>one thin extra path per adapted matrix (about 5% of a d × d multiply at r = 32)</td><td>none</td></tr>
+    <tr><td>Can switch off</td><td>yes: remove the adapter, the base is untouched</td><td>no: the change is baked in</td></tr>
+    <tr><td>Precision effect</td><td colspan="2">Merged in fp32, then cast to fp16: one test sentence scored −13.814 before and −13.806 after, a 0.008 difference.</td></tr>
+  </table>
+  <span class="chip src">training notebook cell 28 (<code>merge_and_unload</code>)</span><span class="chip src">author notes</span>
+  <details class="check"><summary>Why can't one merged model hold the large-v3 adapter and the Hindi large-v2 adapter at the same time?</summary>
+  <div>Merging adds B·A to one specific W. The two adapters were trained against different W's, so each only makes sense added to its own base.
+  That is why you keep one base + one adapter per family.</div></details>
+</section>
+
+<!-- ======================================================== 12 SCORE -->
+<section id="score">
+  <div class="kicker">12</div>
+  <h2>From the last layer to a score</h2>
+  <p>After the last layer and a final LayerNorm, <code>proj_out</code> turns each position's vector into <span class="em-vocab"></span> numbers, one per
+  token in the vocabulary (it reuses the embedding table). log-softmax turns them into log-probabilities. The scorer keeps only the log-probability of the
+  token that actually comes next, and adds them up.</p>
+  <div class="card">
+    <div style="margin-bottom:8px"><button class="scc on" data-c="0">unchanged clean text</button> <button class="scc" data-c="1">हम्म at the start</button> <button class="scc" data-c="2">हम्म at gap 2</button></div>
+    <div id="scTable"></div>
+    <div id="scDist" class="out small"></div>
+  </div>
+  <p><span class="chip ill">illustrative numbers</span> They match the example in "NPPE-2 explained", chapter 6. Click a token to see the toy probability
+  distribution it was picked from.</p>
+  <div class="one"><b>Where the gain comes from.</b> Inserting a filler adds new negative terms (its own tokens), so it can only win if it makes the
+  <i>following</i> tokens much more likely. With a hum at the start of the audio, "तो" as the first word fits badly (−3.1); after "हम्म" it fits well (−0.5).
+  That swing is the gain. A filler at the wrong gap adds its cost and makes the next word fit worse, so the score falls.</div>
+  <details class="check"><summary>Why is the gain, not the raw score, compared across the three models?</summary>
+  <div>Each model has its own typical score level for a clip. Subtracting each model's score for the unchanged text removes that level, so the three
+  gains measure the same thing ("how much did this insertion help?") and can be added.</div></details>
+</section>
+
+<!-- ======================================================== 13 RECAP -->
+<section id="recap">
+  <div class="kicker">13</div>
+  <h2>Recap and glossary</h2>
+  <div class="one"><b>The whole layer in four lines.</b> (1) Self-attention: each token mixes in information from earlier tokens, with the mask
+  hiding the future. (2) Cross-attention: each token pulls in information from the 1,500 audio vectors. (3) FFN: each token processes what it gathered.
+  (4) Residuals and LayerNorm keep the stream stable. LoRA adds a trainable low-rank correction beside the 10 weight matrices of every decoder layer
+  and leaves everything else frozen.</div>
+  <table class="full">
+    <tr><td><b>Token embedding</b></td><td>the table that turns a token id into a vector (vocab × d)</td></tr>
+    <tr><td><b>Query, key, value</b></td><td>three projections of a vector: what to look for, what it contains, what it passes on</td></tr>
+    <tr><td><b>Head</b></td><td>one independent attention over a 64-number slice; heads run in parallel</td></tr>
+    <tr><td><b>Causal mask</b></td><td>sets future scores to −∞ so softmax gives them weight 0</td></tr>
+    <tr><td><b>Teacher forcing</b></td><td>feeding the full known text and reading every position's prediction in one pass</td></tr>
+    <tr><td><b>Cross-attention</b></td><td>attention whose keys and values come from another sequence: here the audio</td></tr>
+    <tr><td><b>FFN</b></td><td>fc1 (widen) → GELU → fc2 (narrow), applied to each token separately</td></tr>
+    <tr><td><b>Residual connection</b></td><td>x + sublayer(x): sub-layers add corrections to the stream</td></tr>
+    <tr><td><b>LayerNorm</b></td><td>rescales one vector to mean 0, spread 1, then learned scale and shift</td></tr>
+    <tr><td><b>LoRA rank r, α</b></td><td>size of the thin matrices; α / r scales their output (2 in your run)</td></tr>
+    <tr><td><b>Merge</b></td><td>W′ = W + (α/r)·B·A stored as ordinary weights</td></tr>
+  </table>
+  <p><a href="index.html#lora">← Back to "NPPE-2 explained", chapter 8</a></p>
+</section>
+</main>
+</div>
+
+<script>
+/* ===================================================== helpers */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtInt=n=>Math.round(n).toLocaleString("en-US");
+const minus=s=>s.replace(/-/g,"−");
+const f2=v=>v===-Infinity?"−∞":minus((Math.abs(v)<0.005?0:v).toFixed(2));
+const f3=v=>minus(v.toFixed(3));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const matF=(r,c,f)=>Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>f(i,j)));
+const mm=(A,B)=>A.map(row=>B[0].map((_,j)=>row.reduce((s,a,k)=>s+a*B[k][j],0)));
+const tr=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const addM=(A,B)=>A.map((r,i)=>r.map((v,j)=>v+B[i][j]));
+const subM=(A,B)=>A.map((r,i)=>r.map((v,j)=>v-B[i][j]));
+const scal=(A,s)=>A.map(r=>r.map(v=>v*s));
+const colsOf=(A,a,b)=>A.map(r=>r.slice(a,b));
+const mv=(A,x)=>A.map(r=>r.reduce((s,a,k)=>s+a*x[k],0));
+function softmax(r){const fin=r.filter(v=>v>-Infinity);const m=Math.max(...fin);const e=r.map(v=>v===-Infinity?0:Math.exp(v-m));const s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);}
+function hexRgb(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+let C1,C2,CG;function refreshColors(){C1=hexRgb(css("--s1"));C2=hexRgb(css("--s2"));CG=hexRgb(css("--good"));}
+function bg(v,max,kind){if(v===-Infinity||!isFinite(v))return "transparent";const a=Math.min(1,Math.abs(v)/(max||1))*0.6;const c=(kind==="seq"||v>=0)?C1:C2;return `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;}
+function mxTable(M,o={}){
+  const fin=M.flat().filter(v=>isFinite(v)).map(Math.abs);const max=o.max||Math.max(1e-9,...fin);
+  let h=`<table class="mx"${o.grp?` data-grp="${o.grp}"`:""}>`;
+  if(o.title)h+=`<caption>${o.title}</caption>`;
+  if(o.cols)h+="<tr><th></th>"+o.cols.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+  M.forEach((r,i)=>{h+=`<tr${o.grp?` data-row="${i}"`:""} class="${o.sel===i?"sel":""}"><th class="rl">${o.rows?o.rows[i]:""}</th>`+
+    r.map((v,j)=>{const m=o.mask&&o.mask(i,j);return `<td class="${m?"msk":""}" style="background:${m?"var(--surface-3)":bg(v,max,o.kind)}">${m?"−∞":(o.fmt||f2)(v)}</td>`;}).join("")+"</tr>";});
+  return h+"</table>";}
+const tip=$("#tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(t){tip.innerHTML=t.dataset.tip;tip.style.display="block";
+  tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+"px";}else tip.style.display="none";});
+const rowHandlers={};
+document.addEventListener("click",e=>{const tr_=e.target.closest("[data-grp] tr[data-row]");if(tr_){const g=tr_.closest("[data-grp]").dataset.grp;if(rowHandlers[g])rowHandlers[g](+tr_.dataset.row);}
+  const go=e.target.closest("[data-go]");if(go){document.getElementById(go.dataset.go).scrollIntoView({behavior:"smooth"});}});
+const secs=$$("main section[id]"),links=$$("#toc a:not(.back)");
+const navIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}),{rootMargin:"-30% 0px -60% 0px"});
+secs.forEach(s=>navIO.observe(s));
+
+/* ===================================================== models */
+const MODELS={
+  lv3:{name:"whisper-large-v3",d:1280,L:32,H:20,ffn:5120,vocab:51866,mel:128},
+  lv2:{name:"whisper-hindi-large-v2",d:1280,L:32,H:20,ffn:5120,vocab:51865,mel:80},
+  med:{name:"whisper-hindi-medium",d:1024,L:24,H:16,ffn:4096,vocab:51865,mel:80}};
+let MK="lv3";const M=()=>MODELS[MK];
+function params(m){const d=m.d,f=m.ffn;const attn=4*d*d+3*d,fc1=d*f+f,fc2=f*d+d;const decLayer=2*attn+fc1+fc2+6*d,encLayer=attn+fc1+fc2+4*d;
+  const enc=(m.mel*d*3+d)+(d*d*3+d)+1500*d+m.L*encLayer+2*d;const dec=m.vocab*d+448*d+m.L*decLayer+2*d;
+  return {attn,fc1,fc2,decLayer,encLayer,enc,dec,total:enc+dec};}
+const loraPerLayer=(m,r)=>r*(8*2*m.d+2*(m.d+m.ffn));
+function renderModelBits(){const m=M();
+  $("#mbInfo").textContent=`d = ${fmtInt(m.d)}, ${m.L} decoder layers, ${m.H} heads × 64, FFN ${fmtInt(m.ffn)}, ${m.mel} mel bands`;
+  $$(".em-d").forEach(e=>e.textContent=fmtInt(m.d));$$(".em-H").forEach(e=>e.textContent=m.H);$$(".em-ffn").forEach(e=>e.textContent=fmtInt(m.ffn));
+  $$(".em-vocab").forEach(e=>e.textContent=fmtInt(m.vocab));$("#mapL").textContent=m.L;}
+$$(".mbtn").forEach(b=>b.addEventListener("click",()=>{MK=b.dataset.m;$$(".mbtn").forEach(x=>x.classList.toggle("on",x===b));renderAllModel();}));
+
+/* ===================================================== 1 map */
+function drawMap(){
+  const m=M(),d=m.d,f=m.ffn,H=m.H,lo=$("#mapLora").checked,r=32;
+  const dd=`${fmtInt(d)} × ${fmtInt(d)}`;
+  const W=790,Ht=880,cx=270;
+  let s=`<svg viewBox="0 0 ${W} ${Ht}" width="100%" role="img" aria-label="Whisper decoder layer diagram"><defs><marker id="mah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink-3)"/></marker></defs>`;
+  const arrow=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="var(--ink-3)" stroke-width="1.6" fill="none" marker-end="url(#mah)"/>`;
+  const box=(x,y,w,h,t1,t2,tipTxt,go,fill="var(--surface-2)",stroke="var(--line)")=>`<g data-go="${go}" data-tip="${esc(tipTxt)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}"/>
+    <text x="${x+w/2}" y="${y+(t2?h/2-3:h/2+5)}" text-anchor="middle" class="lbl">${t1}</text>${t2?`<text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle">${t2}</text>`:""}</g>`;
+  const chip=(x,y,w,label,isLora,tipTxt,go)=>{const on=lo&&isLora;return `<g data-go="${go}" data-tip="${esc(tipTxt)}"><rect x="${x}" y="${y}" width="${w}" height="30" rx="6" fill="${on?"var(--good-soft)":"var(--surface-3)"}" stroke="${on?"var(--good)":"var(--base-2)"}" stroke-width="${on?1.6:1}"/>
+    <text x="${x+w/2}" y="${y+(on?13:19)}" text-anchor="middle" style="font-size:12.5px;fill:${on?"var(--good)":"var(--ink)"};font-family:Consolas,monospace">${label}</text>${on?`<text x="${x+w/2}" y="${y+26}" text-anchor="middle" style="font-size:10px;fill:var(--good);font-weight:700">LoRA</text>`:""}</g>`;};
+  const plus=(y)=>`<circle cx="${cx}" cy="${y}" r="11" fill="var(--surface)" stroke="var(--ink-3)"/><text x="${cx}" y="${y+5}" text-anchor="middle" class="lbl">+</text>`;
+  const lr=(din,dout)=>`<br>LoRA r = 32: 32 × (${fmtInt(din)} + ${fmtInt(dout)}) = <b>${fmtInt(r*(din+dout))}</b> trainable weights`;
+  // flow
+  s+=box(70,8,400,44,"Input tokens","prefix + candidate text: T tokens","<b>decoder_input_ids</b>: T token ids.<br>Prefix: start, Hindi, transcribe, no timestamps.","embed");
+  s+=arrow(cx,52,cx,74);
+  s+=box(70,76,400,50,"Token embedding + position embedding",`${fmtInt(m.vocab)} × ${fmtInt(d)}  +  448 × ${fmtInt(d)}  →  T × ${fmtInt(d)}`,`Two lookup tables, both frozen.<br>Token table ${fmtInt(m.vocab)} × ${fmtInt(d)}; position table 448 × ${fmtInt(d)}.`,"embed");
+  s+=arrow(cx,126,cx,166);
+  s+=`<rect x="34" y="146" width="460" height="540" rx="14" fill="none" stroke="var(--ink-3)" stroke-dasharray="5 4"/><text x="486" y="164" text-anchor="end" style="font-size:12.5px;fill:var(--ink-2)">one decoder layer, × ${m.L}</text>`;
+  s+=box(170,168,200,26,"LayerNorm","",`self_attn_layer_norm: ${fmtInt(2*d)} weights (γ, β), frozen`,"norm");
+  s+=arrow(cx,194,cx,206);
+  s+=`<g data-go="selfattn" data-tip="${esc(`<b>Masked self-attention</b>, ${H} heads × 64.<br>Scores per head: T × T, future masked.`)}"><rect x="70" y="208" width="400" height="88" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><text x="80" y="226" class="lbl">Masked self-attention</text><text x="460" y="226" text-anchor="end">${H} heads × 64 · T × T scores</text></g>`;
+  s+=chip(84,248,84,"q_proj",true,`self_attn.q_proj: ${dd} + bias.<br>Each token's query.`+lr(d,d),"selfattn");
+  s+=chip(176,248,84,"k_proj",true,`self_attn.k_proj: ${dd}, no bias.<br>Each token's key.`+lr(d,d),"selfattn");
+  s+=chip(268,248,84,"v_proj",true,`self_attn.v_proj: ${dd} + bias.<br>Each token's value.`+lr(d,d),"selfattn");
+  s+=chip(372,248,86,"out_proj",true,`self_attn.out_proj: ${dd} + bias.<br>Mixes the ${H} heads' outputs back together.`+lr(d,d),"selfattn");
+  s+=plus(316);s+=arrow(cx,296,cx,304);s+=arrow(cx,327,cx,340);
+  s+=box(170,342,200,26,"LayerNorm","",`encoder_attn_layer_norm: ${fmtInt(2*d)} weights, frozen`,"norm");
+  s+=arrow(cx,368,cx,380);
+  s+=`<g data-go="cross" data-tip="${esc(`<b>Cross-attention</b>, ${H} heads × 64.<br>Q from the text (T × ${fmtInt(d)}), K and V from the audio (1,500 × ${fmtInt(d)}).<br>Scores per head: T × 1,500, no mask.`)}"><rect x="70" y="382" width="400" height="88" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><text x="80" y="400" class="lbl">Cross-attention</text><text x="460" y="400" text-anchor="end">${H} heads · T × 1,500 scores</text></g>`;
+  s+=chip(84,422,84,"q_proj",true,`encoder_attn.q_proj: ${dd} + bias.<br>Query from the text: what sound am I looking for?`+lr(d,d),"cross");
+  s+=chip(176,422,84,"k_proj",true,`encoder_attn.k_proj: ${dd}, no bias.<br>Keys from the 1,500 audio vectors.`+lr(d,d),"cross");
+  s+=chip(268,422,84,"v_proj",true,`encoder_attn.v_proj: ${dd} + bias.<br>Values from the 1,500 audio vectors.`+lr(d,d),"cross");
+  s+=chip(372,422,86,"out_proj",true,`encoder_attn.out_proj: ${dd} + bias.`+lr(d,d),"cross");
+  // encoder
+  s+=box(560,392,210,74,"Encoder output","1,500 × "+fmtInt(d)+", cached",`Computed once per clip from the 30 s window and kept in memory (fp16).<br>Frozen: no LoRA in the encoder.`,"cross","var(--accent-soft)","var(--accent)");
+  s+=`<path d="M560 429 C520 429 520 437 474 437" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#mah)"/><text x="520" y="420" text-anchor="middle" style="font-size:11.5px;fill:var(--accent)">K, V</text>`;
+  s+=plus(490);s+=arrow(cx,470,cx,478);s+=arrow(cx,501,cx,514);
+  s+=box(170,516,200,26,"LayerNorm","",`final_layer_norm (of this layer): ${fmtInt(2*d)} weights, frozen`,"norm");
+  s+=arrow(cx,542,cx,554);
+  s+=`<g data-go="ffn" data-tip="${esc(`<b>Feed-forward network</b>, per token: ${fmtInt(d)} → ${fmtInt(f)} → ${fmtInt(d)}.`)}"><rect x="70" y="556" width="400" height="86" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><text x="80" y="574" class="lbl">Feed-forward network</text><text x="460" y="574" text-anchor="end">per token</text></g>`;
+  s+=chip(90,596,120,"fc1",true,`fc1: ${fmtInt(d)} → ${fmtInt(f)} (+ bias). Widens each token's vector.`+lr(d,f),"ffn");
+  s+=`<g data-go="ffn" data-tip="GELU: a smooth on/off switch for each of the ${fmtInt(f)} numbers. No weights."><rect x="222" y="596" width="96" height="30" rx="15" fill="var(--surface)" stroke="var(--ink-3)"/><text x="270" y="615" text-anchor="middle" style="font-size:12.5px">GELU</text></g>`;
+  s+=chip(330,596,120,"fc2",true,`fc2: ${fmtInt(f)} → ${fmtInt(d)} (+ bias). Squeezes back.`+lr(f,d),"ffn");
+  s+=plus(664);s+=arrow(cx,642,cx,652);s+=arrow(cx,675,cx,702);
+  // residual skips
+  const skip=(y1,y2)=>`<path d="M${cx} ${y1} C 120 ${y1}, 52 ${y1}, 52 ${y1+30} L52 ${y2-20} C52 ${y2}, 200 ${y2}, ${cx-12} ${y2}" stroke="var(--ink-3)" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#mah)"/>`;
+  s+=`<g data-go="norm" data-tip="Residual connection: the input skips the sub-layer and is added back.">${skip(160,316)}${skip(330,490)}${skip(504,664)}</g>`;
+  s+=`<text x="44" y="700" style="font-size:11.5px">dashed: residual "+ x"</text>`;
+  s+=box(170,704,200,26,"Final LayerNorm","",`decoder.layer_norm, after the last layer`,"norm");
+  s+=arrow(cx,730,cx,742);
+  s+=box(70,744,400,48,"proj_out (tied to the token embedding)",`T × ${fmtInt(d)}  →  T × ${fmtInt(m.vocab)} logits`,`One score per vocabulary token at every position. Uses the same ${fmtInt(m.vocab)} × ${fmtInt(d)} table as the embedding, so no new weights. Frozen.`,"score");
+  s+=arrow(cx,792,cx,808);
+  s+=box(70,810,400,50,"log-softmax → pick each true next token → sum","= log P(text | audio), the score","Teacher forcing: one pass gives every position's log-probability; the scorer sums the candidate's tokens and the end token.","score");
+  $("#mapSvg").innerHTML=s+"</svg>";}
+$("#mapLora").addEventListener("change",drawMap);
+
+/* ===================================================== 2 embed */
+const PREFIX=["<|startoftranscript|>","<|hi|>","<|transcribe|>","<|notimestamps|>"];
+const CAND=["हम्म","तो","आपने","कुतुब","मीनार","में","क्या","देखा"];
+const SEQ=[...PREFIX,...CAND,"<|endoftext|>"];
+let emSel=4;
+const hash=s=>[...s].reduce((h,c)=>(Math.imul(h,31)+c.codePointAt(0))>>>0,7);
+const strip=(vals)=>`<div class="strip">${vals.map(v=>`<i style="background:${bg(v,1,"div")};outline:1px solid var(--line)" data-tip="${f2(v)}"></i>`).join("")}</div>`;
+function renderEmbed(){
+  $("#emChips").innerHTML=SEQ.map((t,i)=>`<span class="tokchip ${t.startsWith("<|")?"sp":""} ${i===emSel?"on":""}" data-em="${i}">${esc(t)}<small>pos ${i}</small></span>`).join("");
+  const r1=rng(hash(SEQ[emSel])),r2=rng(1000+emSel);const te=Array.from({length:12},()=>r1()*2-1),pe=Array.from({length:12},()=>(r2()*2-1)*0.5);const sum=te.map((v,i)=>v+pe[i]);
+  const isLast=emSel===SEQ.length-1;
+  $("#emOut").innerHTML=`<div class="small muted">First 12 of the real ${fmtInt(M().d)} numbers <span class="chip toy">toy values</span></div>
+   <div class="grid2"><div><b>token embedding</b> row for <span class="${SEQ[emSel].startsWith("<|")?"mono":"hi"}">${esc(SEQ[emSel])}</span>${strip(te)}<b>+ position embedding</b> row ${emSel}${strip(pe)}<b>= input to layer 1</b>${strip(sum)}</div>
+   <div class="small">${emSel<PREFIX.length?`Part of the fixed prefix. Its label is −100: never trained, never scored.`:isLast?`The end token. It is only ever a <b>label</b> (the last thing to predict), never an input.`:`A candidate token. The model is scored on predicting it from position ${emSel-1}.`}
+   <br><br>Same token at another position = same token row, different position row. That is how the model tells "हम्म तो" from "तो हम्म".</div></div>`;}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-em]");if(c){emSel=+c.dataset.em;renderEmbed();}});
+
+/* ===================================================== 3 self-attention */
+const SAT=["⟨start⟩","हम्म","तो","आपने","कुतुब"];const D=4;
+let saSeed=11,saH=1,saStep=0,saRow=2,saHead=0,X,Wq,Wk,Wv,Wo,SA;
+function saWeights(){const r=rng(saSeed);const u=k=>Math.round((r()*2-1)*k*100)/100;X=matF(5,D,()=>u(1.2));Wq=matF(D,D,()=>u(1));Wk=matF(D,D,()=>u(1));Wv=matF(D,D,()=>u(1));Wo=matF(D,D,()=>u(0.8));}
+function saCompute(){const mask=$("#saMask").checked,scale=$("#saScale").checked;const Q=mm(X,Wq),K=mm(X,Wk),V=mm(X,Wv);const dh=D/saH;const heads=[];
+  for(let h=0;h<saH;h++){const Qh=colsOf(Q,h*dh,(h+1)*dh),Kh=colsOf(K,h*dh,(h+1)*dh),Vh=colsOf(V,h*dh,(h+1)*dh);const S=mm(Qh,tr(Kh));const Ss=scale?scal(S,1/Math.sqrt(dh)):S;
+    const Mk=Ss.map((r,i)=>r.map((v,j)=>mask&&j>i?-Infinity:v));const A=Mk.map(softmax);const O=mm(A,Vh);heads.push({Qh,Kh,Vh,S,Ss,Mk,A,O});}
+  const O=heads[0].O.map((_,i)=>heads.flatMap(h=>h.O[i]));const Y=mm(O,Wo);SA={Q,K,V,heads,O,Y,R:addM(X,Y),dh,mask,scale};}
+const STEPS=[["1 · project","Each token vector x is multiplied by W<sub>q</sub>, W<sub>k</sub>, W<sub>v</sub> (4 × 4 here, d × d in Whisper). Rows = tokens."],
+ ["2 · compare","Score = q<sub>i</sub> · k<sub>j</sub>: how well token i's query matches token j's key. One T × T table per head."],
+ ["3 · scale","Divide every score by √d<sub>head</sub> so the softmax does not saturate."],
+ ["4 · mask","Cells above the diagonal (the future) become −∞."],
+ ["5 · softmax","Each row becomes weights that are ≥ 0 and sum to 1. −∞ becomes exactly 0."],
+ ["6 · mix + out_proj","Output = weights · V for each head; heads are joined side by side, multiplied by W<sub>o</sub> (out_proj) and added to x (residual)."]];
+function renderSA(){saCompute();
+  $("#saSteps").innerHTML=STEPS.map((s,i)=>`<button class="${i===saStep?"on":""}" data-sas="${i}">${s[0]}</button>`).join("")+` <button data-sas="${Math.min(5,saStep+1)}">next ▶</button>`;
+  $("#saText").innerHTML=STEPS[saStep][1];const hcols=k=>Array.from({length:k},(_,j)=>j);const cl=SAT;let h="";
+  const g={grp:"sa",rows:SAT,sel:saRow};
+  if(saStep===0){h=`<div class="mxrow">${mxTable(X,{...g,title:"X (tokens × 4)"})}<span class="op">→</span>${mxTable(SA.Q,{...g,title:"Q = X·W<sub>q</sub>"})}${mxTable(SA.K,{...g,title:"K = X·W<sub>k</sub>"})}${mxTable(SA.V,{...g,title:"V = X·W<sub>v</sub>"})}</div>`;
+    if(saH===2)h+=`<div class="small muted">With 2 heads, head 1 uses columns 1–2 of Q, K, V and head 2 uses columns 3–4.</div>`;}
+  else{h=`<div class="mxrow">`+SA.heads.map((hd,k)=>{const lab=saH>1?` · head ${k+1}`:"";
+    if(saStep===1)return mxTable(hd.S,{...g,cols:cl,title:"Q·Kᵀ"+lab});
+    if(saStep===2)return mxTable(hd.Ss,{...g,cols:cl,title:(SA.scale?`÷ √${SA.dh}`:"not scaled")+lab});
+    if(saStep===3)return mxTable(hd.Mk,{...g,cols:cl,title:(SA.mask?"masked":"no mask")+lab,mask:(i,j)=>SA.mask&&j>i});
+    if(saStep===4)return mxTable(hd.A,{...g,cols:cl,kind:"seq",max:1,title:"weights"+lab});
+    return mxTable(hd.O,{...g,title:"weights · V"+lab});}).join("");
+    if(saStep===5)h+=`<span class="op">→</span>${mxTable(SA.Y,{...g,title:"joined · W<sub>o</sub>"})}<span class="op">→</span>${mxTable(SA.R,{...g,title:"x + that (residual)"})}`;
+    h+="</div>";if(saStep===4)h+=`<div class="small muted">Every row sums to 1. ${SA.mask?"Row 0 can only look at itself, so its weight is 1.":"Without the mask every token also reads the future."}</div>`;}
+  $("#saBody").innerHTML=h;renderZoom();}
+function renderZoom(){const i=saRow,hd=SA.heads[Math.min(saHead,saH-1)];
+  $("#saHeadSel").innerHTML=`<span class="small muted">Query token: </span>`+SAT.map((t,k)=>`<span class="tokchip ${k===i?"on":""}" data-sar="${k}">${t}</span>`).join("")+
+   (saH>1?` <span class="small muted" style="margin-left:10px">head:</span> `+[0,1].map(k=>`<button class="${k===saHead?"on":""}" data-sah2="${k}">${k+1}</button>`).join(" "):"");
+  const q=hd.Qh[i];let rows="";let out=Array(SA.dh).fill(0);
+  SAT.forEach((t,j)=>{const masked=SA.mask&&j>i;const w=hd.A[i][j];const v=hd.Vh[j];if(!masked)out=out.map((o,k)=>o+w*v[k]);
+    rows+=`<tr style="${masked?"opacity:.38":""}"><td class="hi">${t}</td><td class="n mono">${minus(q.map(x=>x.toFixed(2)).join(", "))} · ${minus(hd.Kh[j].map(x=>x.toFixed(2)).join(", "))}</td><td class="n">${f2(hd.S[i][j])}</td><td class="n">${masked?"−∞":f2(hd.Ss[i][j])}</td>
+    <td style="min-width:150px"><div style="display:flex;align-items:center;gap:6px"><div style="height:12px;width:${Math.round(w*110)}px;background:var(--s1);border-radius:0 3px 3px 0"></div><span class="mono">${w.toFixed(3)}</span></div></td><td class="mono">${masked?"":"× ["+minus(v.map(x=>x.toFixed(2)).join(", "))+"]"}</td></tr>`;});
+  $("#saZoom").innerHTML=`<table><tr><th>key token j</th><th class="n">q<sub>${i}</sub> · k<sub>j</sub> (head ${Math.min(saHead,saH-1)+1})</th><th class="n">score</th><th class="n">${SA.scale?"÷ √"+SA.dh:"(no scaling)"}</th><th>weight</th><th>value v<sub>j</sub></th></tr>${rows}</table>
+   <div style="margin-top:6px">Output for <span class="hi"><b>${SAT[i]}</b></span> (this head) = Σ weight × value = <b class="mono">[${minus(out.map(x=>x.toFixed(3)).join(", "))}]</b></div>`;}
+rowHandlers.sa=r=>{saRow=r;renderSA();};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sas]");if(b){saStep=+b.dataset.sas;renderSA();}const z=e.target.closest("[data-sar]");if(z){saRow=+z.dataset.sar;renderSA();}const hh=e.target.closest("[data-sah2]");if(hh){saHead=+hh.dataset.sah2;renderZoom();}});
+$$(".sah").forEach(b=>b.addEventListener("click",()=>{saH=+b.dataset.h;saHead=0;$$(".sah").forEach(x=>x.classList.toggle("on",x===b));renderSA();}));
+$("#saMask").addEventListener("change",renderSA);$("#saScale").addEventListener("change",renderSA);
+$("#saNew").addEventListener("click",()=>{saSeed=Math.floor(Math.random()*1e6);saWeights();renderSA();});
+
+/* ===================================================== 4 mask / teacher forcing */
+const TFSEQ=["<|startoftranscript|>","<|hi|>","<|transcribe|>","<|notimestamps|>","हम्म","तो","आपने","कुतुब","<|endoftext|>"];
+const TFIN=TFSEQ.slice(0,-1),TFLAB=TFSEQ.slice(1);let tfHover=5;
+const shortTok=t=>t.startsWith("<|")?t.replace("<|","‹").replace("|>","›").replace("startoftranscript","start").replace("notimestamps","no-ts").replace("transcribe","transc.").replace("endoftext","end"):t;
+function renderTF(){const mask=$("#tfMask").checked;const n=TFIN.length;
+  let g=`<table class="mx"><tr><th></th>${TFIN.map((t,j)=>`<th class="${t.startsWith("<|")?"mono":"hi"}" style="font-size:11px;writing-mode:vertical-rl;transform:rotate(180deg);height:86px">${esc(shortTok(t))}</th>`).join("")}</tr>`;
+  TFIN.forEach((t,i)=>{g+=`<tr data-tf="${i}" style="cursor:pointer"><th class="rl" style="font-size:12px">${esc(shortTok(t))}</th>`+TFIN.map((_,j)=>{const ok=!mask||j<=i;const peek=!mask&&j===i+1;
+    return `<td style="min-width:22px;height:22px;background:${peek?"var(--bad-soft)":ok?(i===tfHover?"rgba("+C1.join(",")+",0.55)":"rgba("+C1.join(",")+",0.22)"):"var(--surface-3)"};${peek?"outline:2px solid var(--bad)":""}" data-tip="row ${i} reading column ${j}: ${ok?(peek?"<b>this is the answer it must predict!</b>":"allowed"):"blocked (future)"}"></td>`;}).join("")+"</tr>";});
+  $("#tfGrid").innerHTML=g+"</table>";
+  let t=`<table><tr><th>pos</th><th>input</th><th>must predict</th><th>label</th></tr>`;
+  TFIN.forEach((tok,i)=>{const scored=i>=PREFIX.length-1;t+=`<tr data-tf="${i}" style="cursor:pointer;${i===tfHover?"background:var(--accent-soft)":""}"><td>${i}</td><td class="${tok.startsWith("<|")?"mono":"hi"}" style="font-size:13px">${esc(shortTok(tok))}</td><td class="${TFLAB[i].startsWith("<|")?"mono":"hi"}" style="font-size:13px">${esc(shortTok(TFLAB[i]))}</td><td>${scored?'<span class="ok">scored</span>':'<span class="muted">−100</span>'}</td></tr>`;});
+  $("#tfTable").innerHTML=t+"</table>";
+  $("#tfNote").innerHTML=mask?`Position ${tfHover} (<span class="hi">${esc(shortTok(TFIN[tfHover]))}</span>) reads positions 0–${tfHover} and predicts <span class="hi"><b>${esc(shortTok(TFLAB[tfHover]))}</b></span>. One pass computes all ${n} predictions at once.`:
+    `<span class="no">Without the mask</span>, every position can read the token it must predict (red). Training would learn to copy, and every candidate's score would be meaningless.`;}
+document.addEventListener("mouseover",e=>{const r=e.target.closest("[data-tf]");if(r&&+r.dataset.tf!==tfHover){tfHover=+r.dataset.tf;renderTF();}});
+$("#tfMask").addEventListener("change",renderTF);
+
+/* ===================================================== 5 cross-attention */
+let crSel=0;
+function renderCross(){const Ls=+$("#crLen").value;$("#crLenV").textContent=Ls.toFixed(1);const sp=Math.round(Ls*50),pad=+$("#crPad").value,cut=$("#crCut").checked;
+  $("#crChips").innerHTML=`<span class="small muted">Text token (query): </span>`+CAND.map((t,k)=>`<span class="tokchip ${k===crSel?"on":""}" data-cr="${k}">${t}</span>`).join("");
+  const n=CAND.length,c=0.1+(crSel+0.5)/n*(Ls-0.2),sig=Math.max(0.05,(Ls-0.2)/n*0.4);
+  const run=N=>{const lg=Array.from({length:N},(_,f)=>f<sp?5*Math.exp(-((f*0.02-c)**2)/(2*sig*sig)):pad);const w=softmax(lg);const s=w.slice(0,Math.min(sp,N)).reduce((a,b)=>a+b,0);return {w,s};};
+  const full=run(1500),cutR=run(750),cur=cut?cutR:full;const N=cut?750:1500,bins=N/10;
+  const bw=[];for(let b=0;b<bins;b++){let s=0;for(let f=b*10;f<b*10+10;f++)s+=cur.w[f];bw.push(s);}
+  const W=780,H=170,L=40,top=12,bot=30,mx=Math.sqrt(Math.max(...bw)),x=b=>L+(W-L-10)*b/150,y=v=>top+(H-top-bot)*(1-Math.sqrt(v)/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="cross-attention weights over the audio frames">`;
+  for(let t=0;t<=30;t+=5){s+=`<line class="grid" x1="${x(t*5)}" x2="${x(t*5)}" y1="${top}" y2="${H-bot}"/><text x="${x(t*5)}" y="${H-12}" text-anchor="middle">${t} s</text>`;}
+  bw.forEach((v,b)=>{const isSp=b*10<sp;s+=`<rect x="${x(b)+0.4}" y="${y(v)}" width="${Math.max(1,x(1)-x(0)-0.8)}" height="${Math.max(0.5,y(0)-y(v))}" fill="${isSp?"var(--s1)":"var(--base-2)"}" rx="1"/><rect x="${x(b)}" y="${top}" width="${x(1)-x(0)}" height="${H-bot-top}" fill="transparent" data-tip="${(b*0.2).toFixed(1)}–${(b*0.2+0.2).toFixed(1)} s (frames ${b*10}–${b*10+9})<br>${isSp?"speech":"padding"} · weight ${(v*100).toFixed(2)}%"/>`;});
+  s+=`<line x1="${x(sp/10)}" x2="${x(sp/10)}" y1="${top}" y2="${H-bot}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x(sp/10)+4}" y="${top+10}" style="font-size:11.5px">clip ends</text>`;
+  if(cut)s+=`<rect x="${x(75)}" y="${top}" width="${x(150)-x(75)}" height="${H-bot-top}" fill="var(--bad-soft)" opacity="0.7"/><text x="${(x(75)+x(150))/2}" y="${(H-bot+top)/2}" text-anchor="middle" style="fill:var(--bad)">frames 750–1,499 removed</text>`;
+  s+=`<text x="${L-6}" y="${top+8}" text-anchor="end" style="font-size:10.5px">√w</text>`;
+  $("#crSvg").innerHTML=s+"</svg>";
+  const pct=v=>(v*100).toFixed(1)+"%";
+  const share=(lab,v)=>`<div class="barrow"><span class="lab" style="width:190px;font-family:inherit">${lab}</span><span style="display:flex;width:420px;height:16px;border-radius:4px;overflow:hidden"><span style="width:${v*100}%;background:var(--s1)" data-tip="speech ${pct(v)}"></span><span style="width:${(1-v)*100}%;background:var(--base-2)" data-tip="padding ${pct(1-v)}"></span></span><span class="val">${pct(v)} speech</span></div>`;
+  $("#crPadV").textContent=minus(pad.toFixed(2));
+  $("#crOut").innerHTML=`<div class="legend"><span><i style="background:var(--s1)"></i>speech frames (${sp})</span><span><i style="background:var(--base-2)"></i>padding frames (${1500-sp})</span><span>bar height ∝ √weight, so small weights stay visible</span></div>
+   ${share("full window, 1,500 frames",full.s)}${share("first 750 frames only",cutR.s)}
+   <table><tr><th></th><th class="n">weight on speech</th><th class="n">weight on padding</th></tr>
+   <tr><td>full window, 1,500 frames (how Whisper was trained)</td><td class="n">${pct(full.s)}</td><td class="n">${pct(1-full.s)}</td></tr>
+   <tr><td>first 750 frames only</td><td class="n">${pct(cutR.s)}</td><td class="n">${pct(1-cutR.s)}</td></tr></table>
+   If speech frames carry a "content" value and padding frames a "silence" value, the output of this head is that mix. ${Ls>=15?"At 15 s the cut removes all padding: the silence signal disappears entirely.":"Cutting changes the mix by "+((cutR.s-full.s)*100).toFixed(1)+" points: the decoder receives an input it never saw in pre-training."}`;}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cr]");if(c){crSel=+c.dataset.cr;renderCross();}});
+["#crLen","#crPad","#crCut"].forEach(s=>$(s).addEventListener("input",renderCross));
+
+/* ===================================================== 6 FFN */
+let ffnAct="gelu";const ffnX=[0.8,-0.5,1.2,0.3];
+const r6=rng(606);const W1=matF(16,4,()=>(r6()*2-1)*0.9),b1=Array.from({length:16},()=>(r6()*2-1)*0.3),W2=matF(4,16,()=>(r6()*2-1)*0.45),b2=Array.from({length:4},()=>(r6()*2-1)*0.1);
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y;}
+const gelu=x=>0.5*x*(1+erf(x/Math.SQRT2)),relu=x=>Math.max(0,x);
+function vbars(vals,max,lab,colr){const W=330,h=14,g=4,L=34;const H=vals.length*(h+g)+6;const x0=L+(W-L)/2,sc=(W-L)/2/max;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="var(--ink-3)"/>`;
+  vals.forEach((v,i)=>{const w=Math.abs(v)*sc;s+=`<text x="${L-6}" y="${i*(h+g)+h}" text-anchor="end" style="font-size:11px">${lab(i)}</text><rect x="${v>=0?x0:x0-w}" y="${i*(h+g)+2}" width="${Math.max(0.5,w)}" height="${h}" rx="3" fill="${colr(v)}" data-tip="${lab(i)}: ${f3(v)}"/>`;});
+  return s+"</svg>";}
+function renderFFN(){
+  $("#ffnSliders").innerHTML||( $("#ffnSliders").innerHTML=ffnX.map((v,i)=>`<div><label class="ctl">x<sub>${i+1}</sub> <input type="range" min="-2" max="2" step="0.05" value="${v}" data-fx="${i}"> <b class="mono" id="fxv${i}">${v.toFixed(2)}</b></label></div>`).join(""));
+  ffnX.forEach((v,i)=>$("#fxv"+i).textContent=minus(v.toFixed(2)));
+  const act=ffnAct==="gelu"?gelu:relu;const pre=mv(W1,ffnX).map((v,i)=>v+b1[i]);const post=pre.map(act);const out=mv(W2,post).map((v,i)=>v+b2[i]);
+  const off=post.filter(v=>Math.abs(v)<0.02).length;
+  $("#ffnBars").innerHTML=`<div class="small"><b>fc1 output</b> (before ${ffnAct.toUpperCase()}): 16 numbers</div>${vbars(pre,2.5,i=>"h"+(i+1),v=>v>=0?"var(--s1)":"var(--s2)")}
+   <div class="small"><b>after ${ffnAct.toUpperCase()}</b>: ${off} of 16 neurons ≈ off</div>${vbars(post,2.5,i=>"h"+(i+1),v=>v>=0?"var(--s1)":"var(--s2)")}
+   <div class="small"><b>fc2 output</b>: back to 4 numbers (added to the stream)</div>${vbars(out,1.5,i=>"y"+(i+1),v=>v>=0?"var(--s3)":"var(--s2)")}`;
+  const W=330,H=150,L=28,x=v=>L+(W-L-6)*(v+3)/6,y=v=>8+(H-26)*(1-(v+1)/4);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%"><line class="grid" x1="${x(-3)}" x2="${x(3)}" y1="${y(0)}" y2="${y(0)}"/><line class="grid" x1="${x(0)}" x2="${x(0)}" y1="${y(3)}" y2="${y(-1)}"/>`;
+  const pts=[];for(let v=-3;v<=3.001;v+=0.1)pts.push(`${x(v)},${y(act(v))}`);s+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  pre.forEach((v,i)=>{const vv=Math.max(-3,Math.min(3,v));s+=`<circle cx="${x(vv)}" cy="${y(act(vv))}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="1.5" data-tip="h${i+1}: ${f3(v)} → ${f3(act(v))}"/>`;});
+  s+=`<text x="${x(3)}" y="${H-4}" text-anchor="end" style="font-size:11px">input to the activation</text><text x="${x(-3)}" y="${y(2.8)}" style="font-size:11px">${ffnAct.toUpperCase()}(x)</text>`;
+  $("#ffnCurve").innerHTML=s+"</svg>";}
+document.addEventListener("input",e=>{const s=e.target.closest("[data-fx]");if(s){ffnX[+s.dataset.fx]=+s.value;renderFFN();}});
+$$(".ffnact").forEach(b=>b.addEventListener("click",()=>{ffnAct=b.dataset.a;$$(".ffnact").forEach(x=>x.classList.toggle("on",x===b));renderFFN();}));
+
+/* ===================================================== 7 LayerNorm */
+const lnX=[2.0,-1.0,0.5,3.0,-0.5,1.0];
+function renderLN(){
+  $("#lnSliders").innerHTML||($("#lnSliders").innerHTML=lnX.map((v,i)=>`<div><label class="ctl">x<sub>${i+1}</sub> <input type="range" min="-4" max="6" step="0.1" value="${v}" data-ln="${i}"> <b class="mono" id="lnv${i}">${v.toFixed(1)}</b></label></div>`).join(""));
+  lnX.forEach((v,i)=>$("#lnv"+i).textContent=minus(v.toFixed(1)));
+  const n=lnX.length,mu=lnX.reduce((a,b)=>a+b,0)/n,va=lnX.reduce((a,b)=>a+(b-mu)**2,0)/n,sd=Math.sqrt(va+1e-5),y=lnX.map(v=>(v-mu)/sd);
+  $("#lnOut").innerHTML=`<div class="kv"><div>mean μ</div><div class="mono">${f3(mu)}</div><div>spread σ</div><div class="mono">${f3(Math.sqrt(va))}</div></div>
+    <div class="small" style="margin-top:6px"><b>before</b></div>${vbars(lnX,6,i=>"x"+(i+1),v=>v>=0?"var(--s1)":"var(--s2)")}
+    <div class="small"><b>after</b>: (x − μ) / σ, then × γ + β</div>${vbars(y,6,i=>"x"+(i+1),v=>v>=0?"var(--s1)":"var(--s2)")}
+    <div class="small muted">Move one slider far: the others shrink, because the whole vector is rescaled together.</div>`;}
+document.addEventListener("input",e=>{const s=e.target.closest("[data-ln]");if(s){lnX[+s.dataset.ln]=+s.value;renderLN();}});
+
+/* ===================================================== 8 shapes */
+function renderShapes(){const m=M(),T=+$("#shT").value,d=m.d,H=m.H;$("#shTv").textContent=T;
+  const rows=[["token ids","T",`${T}`],["token + position embedding","T × d",`${T} × ${fmtInt(d)}`],
+   ["self-attention: Q, K, V","T × d each, split into heads",`${H} heads × ${T} × 64`],["self-attention scores","per head T × T",`${H} × ${T} × ${T} = ${fmtInt(H*T*T)} numbers`],
+   ["cross-attention: Q from text","heads × T × 64",`${H} × ${T} × 64`],["cross-attention: K, V from audio","heads × 1,500 × 64",`${H} × 1,500 × 64 each`],
+   ["cross-attention scores","per head T × 1,500",`${H} × ${T} × 1,500 = ${fmtInt(H*T*1500)} numbers`],["FFN hidden (after fc1)","T × 4d",`${T} × ${fmtInt(m.ffn)}`],
+   ["after each layer","T × d",`${T} × ${fmtInt(d)}  (× ${m.L} layers)`],["logits (proj_out)","T × vocab",`${T} × ${fmtInt(m.vocab)} = ${fmtInt(T*m.vocab)} numbers`],
+   ["log-probs of the true next tokens","T",`${T}, summed over the candidate part → 1 score`]];
+  $("#shFlow").innerHTML=`<table class="full"><tr><th>Step</th><th>Shape</th><th class="n">For T = ${T}</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n mono">${r[2]}</td></tr>`).join("")}</table>
+   <div class="small muted">Cross-attention scores outnumber self-attention scores ${Math.round(1500/T)} to 1 here: that is why the 1,500-frame window, not the text, filled the T4's memory. The logits are also large: your scorer limits a batch to about 4,000 tokens for that reason.</div>`;
+  const P=params(m),LP=loraPerLayer(m,32);
+  $("#shParams").innerHTML=`<table class="full"><tr><th>Part</th><th class="n">Weights</th><th class="n">Share of model</th></tr>
+   <tr><td>one decoder layer: self-attention (4 × d² + 3 biases × d)</td><td class="n">${fmtInt(P.attn)}</td><td></td></tr>
+   <tr><td>one decoder layer: cross-attention</td><td class="n">${fmtInt(P.attn)}</td><td></td></tr>
+   <tr><td>one decoder layer: fc1 + fc2</td><td class="n">${fmtInt(P.fc1+P.fc2)}</td><td></td></tr>
+   <tr><td>one decoder layer: 3 LayerNorms</td><td class="n">${fmtInt(6*m.d)}</td><td></td></tr>
+   <tr><td><b>one decoder layer</b></td><td class="n"><b>${fmtInt(P.decLayer)}</b></td><td></td></tr>
+   <tr><td>decoder: ${m.L} layers + embeddings (${fmtInt(m.vocab)} × ${fmtInt(m.d)} and 448 × ${fmtInt(m.d)}) + final LayerNorm</td><td class="n">${fmtInt(P.dec)}</td><td class="n">${(P.dec/P.total*100).toFixed(1)}%</td></tr>
+   <tr><td>encoder: 2 convolutions + 1,500 positions + ${m.L} layers (frozen, cached)</td><td class="n">${fmtInt(P.enc)}</td><td class="n">${(P.enc/P.total*100).toFixed(1)}%</td></tr>
+   <tr><td><b>whole model</b></td><td class="n"><b>${fmtInt(P.total)}</b></td><td class="n">100%</td></tr>
+   <tr><td style="color:var(--good)"><b>your LoRA (r = 32), whole decoder</b></td><td class="n" style="color:var(--good)"><b>${fmtInt(LP*m.L)}</b></td><td class="n" style="color:var(--good)">${(LP*m.L/P.total*100).toFixed(2)}%</td></tr></table>
+   <div class="small muted">Counted from the architecture with biases and LayerNorms; the totals match the published sizes of whisper-large-v3 (1,543,490,560) and whisper-medium (763,857,920).</div>`;}
+$("#shT").addEventListener("input",renderShapes);
+
+/* ===================================================== 9 LoRA placement + regex */
+function renderLoraTable(){const m=M(),r=+$("#loR").value,d=m.d,f=m.ffn;
+  const mats=[["self_attn.q_proj",d,d],["self_attn.k_proj",d,d],["self_attn.v_proj",d,d],["self_attn.out_proj",d,d],["encoder_attn.q_proj",d,d],["encoder_attn.k_proj",d,d],["encoder_attn.v_proj",d,d],["encoder_attn.out_proj",d,d],["fc1",d,f],["fc2",f,d]];
+  let tf=0,tl=0;const rows=mats.map(([n,din,dout])=>{const full=din*dout,lo=r*(din+dout);tf+=full;tl+=lo;
+    return `<tr><td class="mono">${n}</td><td class="n">${fmtInt(dout)} × ${fmtInt(din)}</td><td class="n">${fmtInt(full)}</td><td class="n mono">${r}×${fmtInt(din)} + ${fmtInt(dout)}×${r}</td><td class="n" style="color:var(--good)"><b>${fmtInt(lo)}</b></td><td class="n">${(lo/full*100).toFixed(1)}%</td></tr>`;}).join("");
+  $("#loTable").innerHTML=`<table class="full"><tr><th>Matrix (one layer)</th><th class="n">W: out × in</th><th class="n">W weights (frozen)</th><th class="n">A + B</th><th class="n">LoRA weights</th><th class="n">LoRA / W</th></tr>${rows}
+   <tr><td><b>one layer</b></td><td></td><td class="n"><b>${fmtInt(tf)}</b></td><td></td><td class="n" style="color:var(--good)"><b>${fmtInt(tl)}</b></td><td class="n">${(tl/tf*100).toFixed(1)}%</td></tr>
+   <tr><td><b>× ${m.L} layers</b></td><td></td><td class="n">${fmtInt(tf*m.L)}</td><td></td><td class="n" style="color:var(--good)"><b>${fmtInt(tl*m.L)}</b></td><td></td></tr></table>
+   <div class="small muted">${r===32?`Your training log printed exactly this trainable count (${(tl*m.L/1e6).toFixed(1)}M). At 4 bytes each (fp32): ${(tl*m.L*4/1048576).toFixed(0)} MB, your adapter file.`:`You used r = 32. Each doubling of r doubles the adapter size.`}</div>`;}
+$("#loR").addEventListener("change",renderLoraTable);
+const RX={ours:String.raw`.*decoder.*\.(q_proj|v_proj|k_proj|out_proj|fc1|fc2)`,course:String.raw`.*\.(q_proj|v_proj)`,dattn:String.raw`.*decoder.*\.(q_proj|v_proj|k_proj|out_proj)`,cross:String.raw`.*encoder_attn\.(q_proj|k_proj|v_proj|out_proj)`};
+function moduleList(m){const d=m.d,f=m.ffn;const lin=(s)=>s==="fc1"?{type:"Linear",din:d,dout:f}:s==="fc2"?{type:"Linear",din:f,dout:d}:s.endsWith("layer_norm")?{type:"LayerNorm"}:{type:"Linear",din:d,dout:d};
+  const enc=["self_attn.q_proj","self_attn.k_proj","self_attn.v_proj","self_attn.out_proj","self_attn_layer_norm","fc1","fc2","final_layer_norm"];
+  const dec=["self_attn.q_proj","self_attn.k_proj","self_attn.v_proj","self_attn.out_proj","self_attn_layer_norm","encoder_attn.q_proj","encoder_attn.k_proj","encoder_attn.v_proj","encoder_attn.out_proj","encoder_attn_layer_norm","fc1","fc2","final_layer_norm"];
+  return [{n:"model.encoder.conv1",type:"Conv1d",count:1},{n:"model.encoder.conv2",type:"Conv1d",count:1},{n:"model.encoder.embed_positions",type:"Embedding",count:1},
+    ...enc.map(s=>({n:"model.encoder.layers.0."+s,...lin(s),count:m.L,each:true})),{n:"model.encoder.layer_norm",type:"LayerNorm",count:1},
+    {n:"model.decoder.embed_tokens",type:"Embedding",count:1},{n:"model.decoder.embed_positions",type:"Embedding",count:1},
+    ...dec.map(s=>({n:"model.decoder.layers.0."+s,...lin(s),count:m.L,each:true})),{n:"model.decoder.layer_norm",type:"LayerNorm",count:1},{n:"proj_out",type:"Linear (tied)",count:1}];}
+function renderRegex(){const m=M(),pat=$("#rx").value;let re;try{re=new RegExp("^(?:"+pat+")$");}catch(err){$("#rxOut").innerHTML=`<span class="no">Not a valid regular expression: ${esc(err.message)}</span>`;return;}
+  const r=32;let tot=0,nm=0,warn=0;const rows=moduleList(m).map(x=>{const hit=re.test(x.n);let extra="";
+    if(hit){nm+=x.count;if(x.type==="Linear"){const lo=r*(x.din+x.dout)*x.count;tot+=lo;extra=`+${fmtInt(lo)}`;}else{warn++;extra=`<span class="warnc">not a plain Linear layer</span>`;}}
+    return `<tr><td class="mono ${hit?"match":"nomatch"}">${hit?"✓ ":"  "}${x.n}${x.each?` <span class="muted">(and layers 1–${m.L-1})</span>`:""}</td><td class="small">${x.type}</td><td class="n small">${extra}</td></tr>`;}).join("");
+  $("#rxOut").innerHTML=`<div><b>${nm}</b> modules matched · LoRA weights at r = 32: <b style="color:var(--good)">${fmtInt(tot)}</b>${tot===loraPerLayer(m,32)*m.L&&pat===RX.ours?" (your run)":""}${warn?` · <span class="warnc">${warn} matched module types are not plain Linear layers</span>`:""}</div>
+   <div style="max-height:330px;overflow:auto;margin-top:6px"><table class="full">${rows}</table></div>`;}
+$("#rx").addEventListener("input",renderRegex);
+$$(".rxp").forEach(b=>b.addEventListener("click",()=>{$("#rx").value=RX[b.dataset.p];renderRegex();}));
+
+/* ===================================================== 10 LoRA training */
+const LTD=6;let ltR=2,ltA,ltB,ltT,ltW0,ltLoss=[],ltTimer=null,ltSteps=0;
+const ltS=()=>2;            // alpha / r = 2, as in your run
+const LT_STRENGTH=[1.2,0.8,0.5];   // three orthogonal directions of decreasing strength
+function orth(vs){const out=[];for(const v of vs){let w=v.slice();for(const o of out){const d=w.reduce((s,x,i)=>s+x*o[i],0);w=w.map((x,i)=>x-d*o[i]);}const n=Math.sqrt(w.reduce((s,x)=>s+x*x,0));out.push(w.map(x=>x/n));}return out;}
+(function(){const r=rng(77);const u=()=>r()*2-1;const vec=()=>Array.from({length:LTD},u);const U=orth([vec(),vec(),vec()]),V=orth([vec(),vec(),vec()]);
+  ltT=matF(LTD,LTD,(i,j)=>LT_STRENGTH.reduce((s,k,c)=>s+k*U[c][i]*V[c][j],0));})();
+const ltBest=r=>0.5*LT_STRENGTH.slice(r).reduce((a,k)=>a+k*k,0);   // the smallest loss any rank-r matrix can reach
+function ltReset(){const r=rng(5+ltR);const bound=1/Math.sqrt(LTD);ltA=matF(ltR,LTD,()=>(r()*2-1)*bound);ltB=matF(LTD,ltR,()=>0);ltLoss=[ltCur().loss];ltSteps=0;}
+function ltCur(){const dW=scal(mm(ltB,ltA),ltS());const G=subM(dW,ltT);const loss=0.5*G.flat().reduce((a,b)=>a+b*b,0);return {dW,G,loss};}
+function rank(Min){const A=Min.map(r=>r.slice());const n=A.length,m=A[0].length;let rk=0;const tol=1e-6*Math.max(1e-12,...A.flat().map(Math.abs));
+  for(let c=0;c<m&&rk<n;c++){let p=rk;for(let i=rk+1;i<n;i++)if(Math.abs(A[i][c])>Math.abs(A[p][c]))p=i;if(Math.abs(A[p][c])<=tol)continue;[A[rk],A[p]]=[A[p],A[rk]];
+    for(let i=0;i<n;i++)if(i!==rk){const f=A[i][c]/A[rk][c];for(let j=c;j<m;j++)A[i][j]-=f*A[rk][j];}rk++;}return rk;}
+function ltStep(k=1){const lr=0.1;for(let s=0;s<k;s++){const {G}=ltCur();const s_=ltS();const gB=scal(mm(G,tr(ltA)),s_),gA=scal(mm(tr(ltB),G),s_);
+  ltB=subM(ltB,scal(gB,lr));ltA=subM(ltA,scal(gA,lr));ltSteps++;ltLoss.push(ltCur().loss);}}
+function renderLT(){const {dW,G,loss}=ltCur();const s_=ltS();const gA=scal(mm(tr(ltB),G),s_),gB=scal(mm(G,tr(ltA)),s_);const nrm=M_=>Math.sqrt(M_.flat().reduce((a,b)=>a+b*b,0));
+  const mx=Math.max(...ltT.flat().map(Math.abs));
+  $("#ltMats").innerHTML=`${mxTable(ltT,{title:"target change ΔW*",max:mx})}<span class="op">≈</span>${mxTable(dW,{title:`ΔW = 2·B·A (rank ${rank(dW)})`,max:mx})}
+    ${mxTable(ltB,{title:`B (6 × ${ltR})`,max:1})}${mxTable(ltA,{title:`A (${ltR} × 6)`,max:1})}`;
+  const W=760,H=120,L=50,n=Math.max(60,ltLoss.length),mxl=ltLoss[0],x=i=>L+(W-L-10)*i/(n-1),y=v=>8+(H-30)*(1-v/mxl);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%"><line class="grid" x1="${L}" x2="${W-10}" y1="${y(0)}" y2="${y(0)}"/><text x="${L-6}" y="${y(mxl)+4}" text-anchor="end">${mxl.toFixed(1)}</text><text x="${L-6}" y="${y(0)+4}" text-anchor="end">0</text>
+    <polyline points="${ltLoss.map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2"/><text x="${W-10}" y="${H-6}" text-anchor="end">steps</text><text x="${L}" y="${H-6}">loss = ½‖ΔW − ΔW*‖²</text></svg>`;
+  $("#ltLoss").innerHTML=s;
+  $("#ltInfo").textContent=`step ${ltSteps} · loss ${loss.toFixed(3)} (best possible at rank ${ltR}: ${ltBest(ltR).toFixed(3)}) · gradient size: A ${nrm(gA).toFixed(3)}, B ${nrm(gB).toFixed(3)}`;
+  $("#ltNote").innerHTML=ltSteps===0?`<b>Step 0:</b> B is all zeros, so ΔW = 0 and <b>A's gradient is exactly 0</b>; only B can move first.`:
+    ltSteps>=150?`Settled at ${ltCur().loss.toFixed(3)}. ${ltR===1?"Rank 1 copies only the strongest direction (1.2); the other two stay as error: ½(0.8² + 0.5²) = 0.445.":ltR===2?"Rank 2 copies the two strongest directions; the weakest (0.5) is left over: ½ · 0.5² = 0.125.":ltR===3?"Rank 3 is enough for this target, so the error reaches 0.":"Rank 6 was allowed, but ΔW still has rank "+rank(ltCur().dW)+": the target only needs 3 directions."}`:"Training…";}
+function ltPlayStop(){if(ltTimer){clearInterval(ltTimer);ltTimer=null;$("#ltPlay").textContent="▶ play";return;}
+  $("#ltPlay").textContent="❚❚ pause";ltTimer=setInterval(()=>{ltStep(1);renderLT();if(ltSteps>=150){clearInterval(ltTimer);ltTimer=null;$("#ltPlay").textContent="▶ play";}},40);}
+$("#ltPlay").addEventListener("click",ltPlayStop);$("#ltStep").addEventListener("click",()=>{ltStep(1);renderLT();});
+$("#ltReset").addEventListener("click",()=>{if(ltTimer)ltPlayStop();ltReset();renderLT();});
+$$(".ltr").forEach(b=>b.addEventListener("click",()=>{if(ltTimer)ltPlayStop();ltR=+b.dataset.r;$$(".ltr").forEach(x=>x.classList.toggle("on",x===b));ltReset();renderLT();}));
+
+/* ===================================================== 11 merge */
+const r11=rng(1111);const mgW=matF(6,6,()=>Math.round((r11()*2-1)*80)/100),mgA=matF(2,6,()=>(r11()*2-1)*0.4),mgB=matF(6,2,()=>(r11()*2-1)*0.3);let mgx=Array.from({length:6},()=>Math.round((r11()*2-1)*100)/100);
+function toHalf(x){if(x===0)return 0;const e=Math.floor(Math.log2(Math.abs(x)));const q=Math.pow(2,e-10);return Math.round(x/q)*q;}
+function renderMerge(){const s=2,half=$("#mgHalf").checked;const BA=scal(mm(mgB,mgA),s);let Wm=addM(mgW,BA);if(half)Wm=Wm.map(r=>r.map(toHalf));
+  const yU=mv(mgW,mgx).map((v,i)=>v+mv(BA,mgx)[i]);const yAx=mv(mgA,mgx);const yM=mv(Wm,mgx);const diff=Math.max(...yU.map((v,i)=>Math.abs(v-yM[i])));
+  const col=v=>v.map(x=>[x]);const f4=v=>minus(v.toFixed(4));
+  $("#mgMats").innerHTML=`${mxTable(mgW,{title:"W (frozen)"})}<span class="op">+ 2 ×</span>${mxTable(mgB,{title:"B"})}<span class="op">·</span>${mxTable(mgA,{title:"A"})}<span class="op">=</span>${mxTable(Wm,{title:"W′ merged"+(half?" (fp16)":""),fmt:half?f3:f2})}<span class="op">x =</span>${mxTable(col(mgx),{title:"x"})}`;
+  $("#mgOut").innerHTML=`<table><tr><th>route</th><th>computation</th><th>y</th></tr>
+   <tr><td>adapter</td><td>W·x + 2·B·(A·x) &nbsp; <span class="muted">(A·x is only ${yAx.length} numbers: [${minus(yAx.map(v=>v.toFixed(2)).join(", "))}])</span></td><td class="mono">[${yU.map(f4).join(", ")}]</td></tr>
+   <tr><td>merged</td><td>W′·x</td><td class="mono">[${yM.map(f4).join(", ")}]</td></tr></table>
+   Largest difference: <b class="mono">${diff.toExponential(1).replace("-","−")}</b> ${half?"— fp16 keeps about 3 significant digits, so merging in half precision moves the output a little. In your run this showed as −13.814 vs −13.806.":"— identical up to computer rounding: the two routes are the same maths."}`;}
+$("#mgHalf").addEventListener("change",renderMerge);$("#mgNew").addEventListener("click",()=>{mgx=mgx.map(()=>Math.round((Math.random()*2-1)*100)/100);renderMerge();});
+
+/* ===================================================== 12 score */
+const SC=[{toks:["तो","आपने","कुतुब","मीनार","में","क्या","देखा","<|endoftext|>"],lp:[-3.1,-1.9,-2.6,-1.2,-1.0,-1.8,-2.1,-0.5]},
+ {toks:["हम्म","तो","आपने","कुतुब","मीनार","में","क्या","देखा","<|endoftext|>"],lp:[-1.6,-0.5,-1.9,-2.6,-1.2,-1.0,-1.8,-1.9,-0.4],ins:0},
+ {toks:["तो","आपने","हम्म","कुतुब","मीनार","में","क्या","देखा","<|endoftext|>"],lp:[-3.1,-1.9,-2.3,-2.9,-1.2,-1.0,-1.8,-2.1,-0.5],ins:2}];
+let scSel=0,scTok=0;
+function renderScore(){const c=SC[scSel],base=SC[0],S=c.lp.reduce((a,b)=>a+b,0),S0=base.lp.reduce((a,b)=>a+b,0);
+  let h=`<table class="full"><tr><th>predicting</th>${c.toks.map((t,i)=>`<th class="${t.startsWith("<|")?"mono":"hi"}" style="text-align:center;cursor:pointer;${i===c.ins?"color:var(--warn)":""};${i===scTok?"background:var(--accent-soft)":""}" data-sct="${i}">${esc(shortTok(t))}</th>`).join("")}<th class="n">sum = score</th></tr>
+   <tr><td class="small muted">log P</td>${c.lp.map((v,i)=>`<td class="n" style="cursor:pointer;${i===scTok?"background:var(--accent-soft)":""}" data-sct="${i}">${f2(v)}</td>`).join("")}<td class="n"><b>${f2(S)}</b></td></tr>
+   <tr><td class="small muted">probability</td>${c.lp.map(v=>`<td class="n small">${(Math.exp(v)*100).toFixed(0)}%</td>`).join("")}<td></td></tr></table>
+   <div style="margin-top:6px">Gain over the unchanged text: <b class="${S-S0>0?"ok":S-S0<0?"no":""}">${S-S0>0?"+":""}${minus((S-S0).toFixed(1))}</b>${scSel===1?" — the hum costs 1.6, but the first word improves from −3.1 to −0.5 and the end gets a little surer.":scSel===2?" — the filler costs 2.3 at a place the audio does not support, the next word gets worse (−2.6 → −2.9), and the first word still fits badly (−3.1).":""}</div>`;
+  $("#scTable").innerHTML=h;
+  const t=c.toks[Math.min(scTok,c.toks.length-1)],p=Math.exp(c.lp[Math.min(scTok,c.lp.length-1)]);const r=rng(hash(t)+scSel*7);const alts=["हां","उम्म","अच्छा","वो","जी","अह","<|endoftext|>","तो","हम्म"].filter(a=>a!==t).slice(0,5);
+  let rest=1-p,ps=alts.map(()=>r()+0.2);const sm=ps.reduce((a,b)=>a+b,0);ps=ps.map(v=>v/sm*rest*0.85);
+  const all=[[t,p,true],...alts.map((a,i)=>[a,ps[i],false])].sort((a,b)=>b[1]-a[1]);
+  $("#scDist").innerHTML=`<b>Position before "<span class="${t.startsWith("<|")?"mono":"hi"}">${esc(shortTok(t))}</span>"</b>: the softmax over all ${fmtInt(M().vocab)} vocabulary tokens, top few shown <span class="chip ill">illustrative</span>`+
+   all.map(([a,v,own])=>`<div class="barrow"><span class="lab ${a.startsWith("<|")?"mono":""}">${esc(shortTok(a))}</span><span class="bar" style="width:${Math.max(2,v*260)}px;background:${own?"var(--s1)":"var(--base-2)"}"></span><span class="val">${(v*100).toFixed(1)}%${own?` → log P = ${f2(Math.log(v))}`:""}</span></div>`).join("")+
+   `<div class="muted">The scorer only keeps the blue one: the token the candidate actually has next.</div>`;}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-sct]");if(t){scTok=+t.dataset.sct;renderScore();}});
+$$(".scc").forEach(b=>b.addEventListener("click",()=>{scSel=+b.dataset.c;scTok=0;$$(".scc").forEach(x=>x.classList.toggle("on",x===b));renderScore();}));
+
+/* ===================================================== boot */
+function renderAllModel(){renderModelBits();drawMap();renderEmbed();renderShapes();renderLoraTable();renderRegex();renderScore();}
+function renderAll(){refreshColors();renderAllModel();renderSA();renderTF();renderCross();renderFFN();renderLN();renderLT();renderMerge();}
+saWeights();ltReset();$("#rx").value=RX.ours;
+renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderAll);
+</script>
+<a href="../" aria-label="All course pages" style="position:fixed;right:14px;bottom:10px;z-index:9999;padding:6px 11px;border-radius:8px;background:#0a7069;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← All pages</a>
+</body>
+</html>
